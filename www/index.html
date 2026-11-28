@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FleetLedger — MaaSeY RenTals</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #151922;
+      --card-alt: #1c222e;
+      --gold: #eab308;
+      --gold-dim: rgba(234, 179, 8, 0.15);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.16);
+      --success: #22c55e;
+      --success-dim: rgba(34, 197, 94, 0.16);
+      --border: #262d3d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
+
+    /* PIN Lock Screen */
+    #pinScreen {
+      position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+    }
+    .pin-box { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px 22px; width: 100%; max-width: 340px; text-align: center; }
+    .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 20px 0; }
+    .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); }
+    .pin-dot.filled { background: var(--gold); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .key-btn {
+      background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+      font-size: 20px; font-weight: 600; padding: 14px; border-radius: 12px; cursor: pointer;
+    }
+    .key-btn:active { background: var(--gold); color: #000; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 100; background: rgba(11, 13, 18, 0.94);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand h1 { font-size: 18px; color: var(--gold); letter-spacing: 0.4px; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    .sync-pill {
+      font-size: 11px; padding: 5px 10px; border-radius: 999px; font-weight: 600;
+      background: var(--success-dim); color: var(--success); border: 1px solid rgba(34,197,94,0.3);
+    }
+    .sync-pill.offline { background: var(--gold-dim); color: var(--gold); border-color: rgba(234,179,8,0.3); }
+
+    /* Container & Stats */
+    .container { padding: 14px; max-width: 640px; margin: 0 auto; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .stat-val.gold { color: var(--gold); }
+    .stat-val.danger { color: var(--danger); }
+
+    /* Sections & Cards */
+    .section { display: none; }
+    .section.active { display: block; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-title { font-size: 16px; font-weight: 700; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .card.overdue { border-color: var(--danger); background: linear-gradient(180deg, rgba(239,68,68,0.08), var(--card)); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
+    .badge-active { background: var(--gold-dim); color: var(--gold); }
+    .badge-overdue { background: var(--danger-dim); color: var(--danger); }
+    .badge-avail { background: var(--success-dim); color: var(--success); }
+    .badge-maint { background: rgba(156,163,175,0.2); color: #d1d5db; }
+
+    .meta { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+    .fee-banner {
+      margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      background: var(--danger-dim); color: #fca5a5; display: flex; justify-content: space-between;
+    }
+    .card-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--gold); color: #000; }
+    .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; }
+    .btn-block { width: 100%; padding: 13px; font-size: 15px; }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+      padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 500;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border-top: 1px solid var(--border); border-radius: 20px 20px 0 0;
+      width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; padding: 20px 16px 28px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 4px 12px; z-index: 200;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .nav-item.active { color: var(--gold); }
+    .nav-icon { font-size: 18px; }
+    .empty { text-align: center; color: var(--muted); padding: 28px 16px; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<!-- Partner PIN Lock -->
+<div id="pinScreen">
+  <div class="pin-box">
+    <h2 style="color:var(--gold); font-size:20px;">MaaSeY RenTals</h2>
+    <p style="color:var(--muted); font-size:12px; margin-top:4px;">Enter Partner PIN to unlock FleetLedger</p>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <p id="pinError" style="color:var(--danger); font-size:12px; height:18px; margin-bottom:8px;"></p>
+    <div class="keypad">
+      <button class="key-btn" onclick="pressPin('1')">1</button>
+      <button class="key-btn" onclick="pressPin('2')">2</button>
+      <button class="key-btn" onclick="pressPin('3')">3</button>
+      <button class="key-btn" onclick="pressPin('4')">4</button>
+      <button class="key-btn" onclick="pressPin('5')">5</button>
+      <button class="key-btn" onclick="pressPin('6')">6</button>
+      <button class="key-btn" onclick="pressPin('7')">7</button>
+      <button class="key-btn" onclick="pressPin('8')">8</button>
+      <button class="key-btn" onclick="pressPin('9')">9</button>
+      <button class="key-btn" style="font-size:13px;color:var(--muted);" onclick="clearPin()">CLEAR</button>
+      <button class="key-btn" onclick="pressPin('0')">0</button>
+      <button class="key-btn" style="font-size:13px;color:var(--gold);" onclick="backPin()">⌫</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <h1>MaaSeY RenTals</h1>
+    <span>FleetLedger • 7380308</span>
+  </div>
+  <div id="syncStatus" class="sync-pill">● Cloud Synced</div>
+</header>
+
+<div class="container">
+  <!-- Top Summary Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Active Rentals</div>
+      <div class="stat-val gold" id="statActive">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Overdue / Late</div>
+      <div class="stat-val danger" id="statOverdue">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Net Profit (MVR)</div>
+      <div class="stat-val" id="statProfit">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Service Alerts</div>
+      <div class="stat-val" id="statAlerts">0</div>
+    </div>
+  </div>
+
+  <!-- TAB 1: RENTALS -->
+  <div id="tab-rentals" class="section active">
+    <div class="section-header">
+      <div class="section-title">Active & Recent Rentals</div>
+      <button class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
+    </div>
+    <div id="rentalsList"></div>
+  </div>
+
+  <!-- TAB 2: FLEET & MAINTENANCE -->
+  <div id="tab-fleet" class="section">
+    <div class="section-header">
+      <div class="section-title">Motorbike Fleet</div>
+      <button class="btn btn-primary btn-sm" onclick="openBikeModal()">+ Add Bike</button>
+    </div>
+    <div id="fleetList"></div>
+  </div>
+
+  <!-- TAB 3: FINANCE LEDGER -->
+  <div id="tab-finance" class="section">
+    <div class="section-header">
+      <div class="section-title">Income & Expenses</div>
+      <button class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
+    </div>
+    <div id="ledgerList"></div>
+  </div>
+
+  <!-- TAB 4: SETTINGS & RULES -->
+  <div id="tab-settings" class="section">
+    <div class="section-header">
+      <div class="section-title">Business & Late-Fee Rules</div>
+    </div>
+    <div class="card">
+      <div class="form-group">
+        <label>Business Name (PDF Header)</label>
+        <input type="text" id="setBizName" />
+      </div>
+      <div class="form-group">
+        <label>Contact Phone (PDF Header)</label>
+        <input type="text" id="setBizPhone" />
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Grace Period (Minutes)</label>
+          <input type="number" id="setGrace" />
+        </div>
+        <div class="form-group">
+          <label>Late Rate (MVR / Hour)</label>
+          <input type="number" id="setLateRate" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Partner Access PIN (4 Digits)</label>
+        <input type="text" id="setPin" maxlength="4" pattern="\d{4}" />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveSettings()">Save & Sync Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NEW RENTAL -->
+<div class="modal-backdrop" id="rentalModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>New Bike Rental</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('rentalModal')">Close</button>
+    </div>
+    <div class="form-group">
+      <label>Select Available Bike</label>
+      <select id="rBike"></select>
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Customer Name</label>
+        <input type="text" id="rCustName" placeholder="Full Name" />
+      </div>
+      <div class="form-group">
+        <label>Phone / Viber</label>
+        <input type="tel" id="rCustPhone" placeholder="7XXXXXX" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>ID Card / Passport No.</label>
+      <input type="text" id="rCustId" placeholder="AXXXXXX" />
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Start Date & Time</label>
+        <input type="datetime-local" id="rStart" onchange="recalcRentalEstimate()" />
+      </div>
+      <div class="form-group">
+        <label>Expected Return</label>
+        <input type="datetime-local" id="rEnd" onchange="recalcRentalEstimate()" />
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Base Rental Total (MVR)</label>
+        <input type="number" id="rBaseFee" placeholder="250" />
+      </div>
+      <div class="form-group">
+        <label>Security Deposit (MVR)</label>
+        <input type="number" id="rDeposit" placeholder="500" value="500" />
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="createRental()">Start Rental & Sync</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD BIKE -->
+<div class="modal-backdrop" id="bikeModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Add Motorbike</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('bikeModal')">Close</button>
+    </div>
+    <div class="form-group">
+      <label>Model Name</label>
+      <input type="text" id="bModel" placeholder="Honda Air Blade 2026" value="Honda Air Blade 2026" />
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Registration / Plate</label>
+        <input type="text" id="bPlate" placeholder="A0B 1234" />
+      </div>
+      <div class="form-group">
+        <label>Daily Rate (MVR)</label>
+        <input type="number" id="bRate" value="250" />
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Current Odometer (km)</label>
+        <input type="number" id="bOdo" value="0" />
+      </div>
+      <div class="form-group">
+        <label>Next Service Due (km)</label>
+        <input type="number" id="bNextService" value="2000" />
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="addBike()">Save Bike to Fleet</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD EXPENSE -->
+<div class="modal-backdrop" id="expenseModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Log Business Expense</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('expenseModal')">Close</button>
+    </div>
+    <div class="form-group">
+      <label>Description (Oil change, tires, insurance, etc.)</label>
+      <input type="text" id="eTitle" placeholder="Engine oil & filter change" />
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Amount (MVR)</label>
+        <input type="number" id="eAmount" placeholder="350" />
+      </div>
+      <div class="form-group">
+        <label>Bike Plate (Optional)</label>
+        <input type="text" id="ePlate" placeholder="A0B 1234" />
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="addExpense()">Save Expense</button>
+  </div>
+</div>
+
+<!-- MODAL: CHECK-IN / RETURN BIKE -->
+<div class="modal-backdrop" id="checkinModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Complete Bike Return</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('checkinModal')">Close</button>
+    </div>
+    <div id="checkinSummary" class="card" style="background:var(--card-alt);"></div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Final Late Fee (MVR)</label>
+        <input type="number" id="cLateFee" />
+      </div>
+      <div class="form-group">
+        <label>Return Odometer (km)</label>
+        <input type="number" id="cOdo" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Deposit Status</label>
+      <select id="cDepositStatus">
+        <option value="Refunded in Full">Deposit Refunded in Full</option>
+        <option value="Deducted for Late/Damage">Deposit Applied to Late Fee / Damage</option>
+        <option value="No Deposit Taken">No Deposit Taken</option>
+      </select>
+    </div>
+    <input type="hidden" id="cRentalId" />
+    <button class="btn btn-primary btn-block" onclick="finalizeReturn()">Close Rental & Generate PDF</button>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('rentals', this)"><span class="nav-icon">🏍️</span>Rentals</button>
+  <button class="nav-item" onclick="switchTab('fleet', this)"><span class="nav-icon">🔧</span>Fleet</button>
+  <button class="nav-item" onclick="switchTab('finance', this)"><span class="nav-icon">💰</span>Ledger</button>
+  <button class="nav-item" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Rules</button>
+</nav>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
+    onSnapshot, initializeFirestore, persistentLocalCache, persistentMultipleTabManager
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // Your MaaSeY RenTals Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyCr9nP5MjsBwfMf54Ch03t8h665G4KmRgw",
+    authDomain: "maasey-rentals-v2.firebaseapp.com",
+    projectId: "maasey-rentals-v2",
+    storageBucket: "maasey-rentals-v2.firebasestorage.app",
+    messagingSenderId: "45489478805",
+    appId: "1:45489478805:web:2909b58e0db74975f44f9c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  });
+
+  // App State
+  let state = {
+    bikes: [],
+    rentals: [],
+    expenses: [],
+    settings: {
+      bizName: "MaaSeY RenTals",
+      bizPhone: "7380308",
+      graceMinutes: 15,
+      lateRatePerHour: 50,
+      partnerPin: "1234"
+    }
+  };
+
+  // Online / Offline Badge
+  function updateNetworkStatus() {
+    const el = document.getElementById("syncStatus");
+    if (navigator.onLine) {
+      el.textContent = "● Cloud Synced";
+      el.classList.remove("offline");
+    } else {
+      el.textContent = "● Offline Saved";
+      el.classList.add("offline");
+    }
+  }
+  window.addEventListener("online", updateNetworkStatus);
+  window.addEventListener("offline", updateNetworkStatus);
+  updateNetworkStatus();
+
+  // Real-Time Firestore Listeners (Syncs across Partners automatically)
+  onSnapshot(doc(db, "config", "main"), (snap) => {
+    if (snap.exists()) {
+      state.settings = { ...state.settings, ...snap.data() };
+    } else {
+      setDoc(doc(db, "config", "main"), state.settings);
+    }
+    populateSettingsForm();
+    renderAll();
+  });
+
+  onSnapshot(collection(db, "bikes"), (snap) => {
+    state.bikes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+  });
+
+  onSnapshot(collection(db, "rentals"), (snap) => {
+    state.rentals = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
+    renderAll();
+  });
+
+  onSnapshot(collection(db, "expenses"), (snap) => {
+    state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    renderAll();
+  });
+
+  // PIN Logic
+  let enteredPin = "";
+  window.pressPin = (digit) => {
+    if (enteredPin.length >= 4) return;
+    enteredPin += digit;
+    renderPinDots();
+    if (enteredPin.length === 4) {
+      if (enteredPin === String(state.settings.partnerPin)) {
+        document.getElementById("pinScreen").style.display = "none";
+      } else {
+        document.getElementById("pinError").textContent = "Incorrect PIN. Default is 1234.";
+        setTimeout(() => { enteredPin = ""; renderPinDots(); }, 500);
+      }
+    }
+  };
+  window.clearPin =
