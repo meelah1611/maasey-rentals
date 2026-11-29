@@ -16,18 +16,33 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Setup Capacitor & Build APK
+      - name: Restore Permanent Signing Keystore
+        id: cache-keystore
+        uses: actions/cache@v4
+        with:
+          path: maasey-permanent.keystore
+          key: maasey-permanent-signing-key-v1
+      - name: Setup Capacitor & Build Signed APK
+        env:
+          KEY_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          if [ ! -f maasey-permanent.keystore ]; then
+            keytool -genkeypair -v -keystore maasey-permanent.keystore -alias maasey -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=MaaSeY RenTals, O=MaaSeY, C=MV"
+          fi
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap add android
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-      - name: Upload APK
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/maasey-permanent.keystore" \
+            -Pandroid.injected.signing.store.password="$KEY_PASS" \
+            -Pandroid.injected.signing.key.alias="maasey" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+      - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: MaaSeY-RenTals-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: MaaSeY-RenTals-Signed-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           
