@@ -3,7 +3,10 @@
   "appName": "MaaSeY RenTals",
   "webDir": "www",
   "server": {
-    "url": "https://meelah1611.github.io/maasey-rentals/www/index.html",
-    "androidScheme": "https"
+    "url": "https://meelah1611.github.io/maasey-rentals/",
+    "cleartext": false,
+    "allowNavigation": [
+      "meelah1611.github.io"
+    ]
   }
 }
