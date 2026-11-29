@@ -73,16 +73,16 @@
     .card-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
     .btn {
       border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
     }
     .btn-primary { background: var(--gold); color: #000; }
     .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
     .btn-sm { padding: 7px 11px; font-size: 12px; }
-    .btn-block { width: 100%; padding: 13px; font-size: 15px; }
+    .btn-block { width: 100%; padding: 13px; font-size: 15px; margin-bottom: 10px; }
     .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-    input, select {
+    input, select, textarea {
       width: 100%; background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
       padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none;
     }
@@ -110,6 +110,11 @@
     .nav-item.active { color: var(--gold); }
     .nav-icon { font-size: 18px; }
     .empty { text-align: center; color: var(--muted); padding: 28px 16px; font-size: 13px; }
+    .receipt-preview-box {
+      background: #0f131a; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; font-family: monospace; font-size: 12px; white-space: pre-wrap;
+      color: #e5e7eb; margin-bottom: 14px; line-height: 1.45;
+    }
   </style>
 </head>
 <body>
@@ -285,7 +290,18 @@
       </select>
     </div>
     <input type="hidden" id="cRentalId" />
-    <button class="btn btn-primary btn-block" onclick="finalizeReturn()">Close Rental & Generate PDF</button>
+    <button class="btn btn-primary btn-block" onclick="finalizeReturn()">Close Rental & Open Receipt</button>
+  </div>
+</div>
+
+<!-- PDF & Receipt Share Modal -->
+<div class="modal-backdrop" id="receiptModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Rental Receipt</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('receiptModal')">Close</button></div>
+    <div id="receiptPreviewText" class="receipt-preview-box"></div>
+    <button type="button" class="btn btn-primary btn-block" onclick="shareCurrentPdf()">📤 Share PDF Receipt (Viber / WhatsApp)</button>
+    <a id="pdfDownloadLink" class="btn btn-secondary btn-block" download="MaaSeY_Receipt.pdf" target="_blank">📥 Download / Open PDF File</a>
+    <button type="button" class="btn btn-secondary btn-block" onclick="copyReceiptText()">💬 Copy Receipt Text for Viber</button>
   </div>
 </div>
 
@@ -324,31 +340,4 @@
     authDomain: "maasey-rentals-v2.firebaseapp.com",
     projectId: "maasey-rentals-v2",
     storageBucket: "maasey-rentals-v2.firebasestorage.app",
-    messagingSenderId: "45489478805",
-    appId: "1:45489478805:web:2909b58e0db74975f44f9c"
-  };
-
-  var db = null;
-  var state = {
-    bikes: [], rentals: [], expenses: [],
-    settings: { bizName: "MaaSeY RenTals", bizPhone: "7380308", graceMinutes: 15, lateRatePerHour: 50, partnerPin: "1234" }
-  };
-
-  function setSyncBadge(text, mode) {
-    var el = document.getElementById("syncStatus");
-    el.textContent = text;
-    el.className = "sync-pill" + (mode ? " " + mode : "");
-  }
-
-  try {
-    firebase.initializeApp(firebaseConfig);
-    db = firebase.firestore();
-    db.settings({ experimentalForceLongPolling: true });
-    db.enablePersistence({ synchronizeTabs: true }).catch(function() {});
-
-    db.collection("config").doc("main").onSnapshot(function(snap) {
-      setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
-      if (snap.exists) {
-        state.settings = Object.assign({}, state.settings, snap.data());
-        window.activePartnerPin = state.settings.partnerPin;
-        localStorage.setItem("maasey_pin", stat
+    messagingSenderId: "45489
