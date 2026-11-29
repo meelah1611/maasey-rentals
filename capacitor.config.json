@@ -4,7 +4,7 @@
   "webDir": "www",
   "server": {
     "url": "https://meelah1611.github.io/maasey-rentals/",
-    "cleartext": false,
+    "androidScheme": "https",
     "allowNavigation": [
       "meelah1611.github.io"
     ]
