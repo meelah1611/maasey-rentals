@@ -17,15 +17,15 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
       - name: Restore Permanent Signing Keystore
-        id: cache-keystore
         uses: actions/cache@v4
         with:
           path: maasey-permanent.keystore
           key: maasey-permanent-signing-key-v1
       - name: Setup Capacitor & Build Signed APK
         env:
-          KEY_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          SECRET_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          KEY_PASS="${SECRET_PASS:-MaaseyRentals2026!}"
           if [ ! -f maasey-permanent.keystore ]; then
             keytool -genkeypair -v -keystore maasey-permanent.keystore -alias maasey -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=MaaSeY RenTals, O=MaaSeY, C=MV"
           fi
