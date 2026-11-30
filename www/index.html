@@ -74,23 +74,22 @@
     .btn {
       border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
-      touch-action: manipulation;
     }
     .btn-primary { background: var(--gold); color: #000; }
     .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
-    .btn-sm { padding: 8px 12px; font-size: 12px; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; }
     .btn-block { width: 100%; padding: 13px; font-size: 15px; margin-bottom: 10px; }
     .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-    input, select {
+    input, select, textarea {
       width: 100%; background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
       padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none;
     }
     input:focus, select:focus { border-color: var(--gold); }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 500;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 500;
       display: none; align-items: flex-end; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
@@ -116,20 +115,9 @@
       padding: 12px; font-family: monospace; font-size: 12px; white-space: pre-wrap;
       color: #e5e7eb; margin-bottom: 14px; line-height: 1.45;
     }
-    @media print {
-      body * { visibility: hidden; }
-      #printInvoiceArea, #printInvoiceArea * { visibility: visible; }
-      #printInvoiceArea {
-        position: fixed; inset: 0; background: #fff !important; color: #000 !important;
-        padding: 24px; font-family: sans-serif; display: block !important;
-      }
-    }
-    #printInvoiceArea { display: none; }
   </style>
 </head>
 <body>
-
-<div id="printInvoiceArea"></div>
 
 <div id="pinScreen">
   <div class="pin-box">
@@ -159,7 +147,7 @@
 <header>
   <div class="brand">
     <h1>MaaSeY RenTals</h1>
-    <span>FleetLedger v2.2 • 7380308</span>
+    <span>FleetLedger Live • 7380308</span>
   </div>
   <div id="syncStatus" class="sync-pill">● Connecting...</div>
 </header>
@@ -175,7 +163,7 @@
   <div id="tab-rentals" class="section active">
     <div class="section-header">
       <div class="section-title">Active & Recent Rentals</div>
-      <button type="button" class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
+      <button class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
     </div>
     <div id="rentalsList"></div>
   </div>
@@ -183,7 +171,7 @@
   <div id="tab-fleet" class="section">
     <div class="section-header">
       <div class="section-title">Motorbike Fleet</div>
-      <button type="button" class="btn btn-primary btn-sm" onclick="openBikeModal()">+ Add Bike</button>
+      <button class="btn btn-primary btn-sm" onclick="openBikeModal()">+ Add Bike</button>
     </div>
     <div id="fleetList"></div>
   </div>
@@ -191,7 +179,7 @@
   <div id="tab-finance" class="section">
     <div class="section-header">
       <div class="section-title">Income & Expenses</div>
-      <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
+      <button class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
     </div>
     <div id="ledgerList"></div>
   </div>
@@ -206,7 +194,7 @@
         <div class="form-group"><label>Late Rate (MVR / Hour)</label><input type="number" id="setLateRate" /></div>
       </div>
       <div class="form-group"><label>Partner Access PIN (4 Digits)</label><input type="text" id="setPin" maxlength="4" /></div>
-      <button type="button" class="btn btn-primary btn-block" onclick="saveSettings()">Save & Sync Settings</button>
+      <button class="btn btn-primary btn-block" onclick="saveSettings()">Save & Sync Settings</button>
     </div>
   </div>
 </div>
@@ -214,7 +202,7 @@
 <!-- New Rental Modal -->
 <div class="modal-backdrop" id="rentalModal">
   <div class="modal">
-    <div class="modal-head"><h3>New Bike Rental</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('rentalModal')">Close</button></div>
+    <div class="modal-head"><h3>New Bike Rental</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('rentalModal')">Close</button></div>
     <div class="form-group"><label>Select Available Bike</label><select id="rBike" onchange="recalcRentalEstimate()"></select></div>
     <div class="row-2">
       <div class="form-group"><label>Customer Name</label><input type="text" id="rCustName" placeholder="Full Name" /></div>
@@ -229,14 +217,14 @@
       <div class="form-group"><label>Base Rental Total (MVR)</label><input type="number" id="rBaseFee" placeholder="250" /></div>
       <div class="form-group"><label>Security Deposit (MVR)</label><input type="number" id="rDeposit" value="500" /></div>
     </div>
-    <button type="button" class="btn btn-primary btn-block" onclick="createRental()">Start Rental & Sync</button>
+    <button class="btn btn-primary btn-block" onclick="createRental()">Start Rental & Sync</button>
   </div>
 </div>
 
 <!-- Extend Rental Modal -->
 <div class="modal-backdrop" id="extendModal">
   <div class="modal">
-    <div class="modal-head"><h3>Extend Active Rental</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('extendModal')">Close</button></div>
+    <div class="modal-head"><h3>Extend Active Rental</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('extendModal')">Close</button></div>
     <div id="extendSummary" class="card" style="background:var(--card-alt);"></div>
     <label>Quick Add Time</label>
     <div class="preset-row">
@@ -250,14 +238,14 @@
     </div>
     <div class="form-group"><label>Extension Note (Optional)</label><input type="text" id="extNote" placeholder="e.g. Extended 1 extra day via Viber" /></div>
     <input type="hidden" id="extRentalId" />
-    <button type="button" class="btn btn-primary btn-block" onclick="saveRentalExtension()">Confirm Extension & Sync</button>
+    <button class="btn btn-primary btn-block" onclick="saveRentalExtension()">Confirm Extension & Sync</button>
   </div>
 </div>
 
 <!-- Add Bike Modal -->
 <div class="modal-backdrop" id="bikeModal">
   <div class="modal">
-    <div class="modal-head"><h3>Add Motorbike</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('bikeModal')">Close</button></div>
+    <div class="modal-head"><h3>Add Motorbike</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('bikeModal')">Close</button></div>
     <div class="form-group"><label>Model Name</label><input type="text" id="bModel" value="Honda Air Blade 2026" /></div>
     <div class="row-2">
       <div class="form-group"><label>Registration / Plate</label><input type="text" id="bPlate" placeholder="A0B 1234" /></div>
@@ -267,27 +255,27 @@
       <div class="form-group"><label>Current Odometer (km)</label><input type="number" id="bOdo" value="0" /></div>
       <div class="form-group"><label>Next Service Due (km)</label><input type="number" id="bNextService" value="2000" /></div>
     </div>
-    <button type="button" class="btn btn-primary btn-block" onclick="addBike()">Save Bike to Fleet</button>
+    <button class="btn btn-primary btn-block" onclick="addBike()">Save Bike to Fleet</button>
   </div>
 </div>
 
 <!-- Expense Modal -->
 <div class="modal-backdrop" id="expenseModal">
   <div class="modal">
-    <div class="modal-head"><h3>Log Business Expense</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('expenseModal')">Close</button></div>
+    <div class="modal-head"><h3>Log Business Expense</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('expenseModal')">Close</button></div>
     <div class="form-group"><label>Description</label><input type="text" id="eTitle" placeholder="Engine oil & filter change" /></div>
     <div class="row-2">
       <div class="form-group"><label>Amount (MVR)</label><input type="number" id="eAmount" placeholder="350" /></div>
       <div class="form-group"><label>Bike Plate (Optional)</label><input type="text" id="ePlate" placeholder="A0B 1234" /></div>
     </div>
-    <button type="button" class="btn btn-primary btn-block" onclick="addExpense()">Save Expense</button>
+    <button class="btn btn-primary btn-block" onclick="addExpense()">Save Expense</button>
   </div>
 </div>
 
 <!-- Return / Check-in Modal -->
 <div class="modal-backdrop" id="checkinModal">
   <div class="modal">
-    <div class="modal-head"><h3>Complete Bike Return</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('checkinModal')">Close</button></div>
+    <div class="modal-head"><h3>Complete Bike Return</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('checkinModal')">Close</button></div>
     <div id="checkinSummary" class="card" style="background:var(--card-alt);"></div>
     <div class="row-2">
       <div class="form-group"><label>Final Late Fee (MVR)</label><input type="number" id="cLateFee" /></div>
@@ -302,26 +290,26 @@
       </select>
     </div>
     <input type="hidden" id="cRentalId" />
-    <button type="button" class="btn btn-primary btn-block" onclick="finalizeReturn()">Close Rental & Open Receipt</button>
+    <button class="btn btn-primary btn-block" onclick="finalizeReturn()">Close Rental & Open Receipt</button>
   </div>
 </div>
 
-<!-- Receipt & PDF Modal -->
+<!-- PDF & Receipt Share Modal -->
 <div class="modal-backdrop" id="receiptModal">
   <div class="modal">
-    <div class="modal-head"><h3>Customer Receipt</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('receiptModal')">Close</button></div>
+    <div class="modal-head"><h3>Rental Receipt</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('receiptModal')">Close</button></div>
     <div id="receiptPreviewText" class="receipt-preview-box"></div>
-    <button type="button" class="btn btn-primary btn-block" onclick="shareCurrentPdf()">📤 Share Receipt / PDF</button>
-    <button type="button" class="btn btn-secondary btn-block" onclick="printAsPdf()">🖨️ Save as PDF / Print</button>
+    <button type="button" class="btn btn-primary btn-block" onclick="shareCurrentPdf()">📤 Share PDF Receipt (Viber / WhatsApp)</button>
+    <a id="pdfDownloadLink" class="btn btn-secondary btn-block" download="MaaSeY_Receipt.pdf" target="_blank">📥 Download / Open PDF File</a>
     <button type="button" class="btn btn-secondary btn-block" onclick="copyReceiptText()">💬 Copy Receipt Text for Viber</button>
   </div>
 </div>
 
 <nav class="bottom-nav">
-  <button type="button" class="nav-item active" onclick="switchTab('rentals', this)"><span class="nav-icon">🏍️</span>Rentals</button>
-  <button type="button" class="nav-item" onclick="switchTab('fleet', this)"><span class="nav-icon">🔧</span>Fleet</button>
-  <button type="button" class="nav-item" onclick="switchTab('finance', this)"><span class="nav-icon">💰</span>Ledger</button>
-  <button type="button" class="nav-item" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Rules</button>
+  <button class="nav-item active" onclick="switchTab('rentals', this)"><span class="nav-icon">🏍️</span>Rentals</button>
+  <button class="nav-item" onclick="switchTab('fleet', this)"><span class="nav-icon">🔧</span>Fleet</button>
+  <button class="nav-item" onclick="switchTab('finance', this)"><span class="nav-icon">💰</span>Ledger</button>
+  <button class="nav-item" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Rules</button>
 </nav>
 
 <script>
@@ -337,4 +325,19 @@
     renderPinDots();
     if (enteredPin.length === 4) {
       if (enteredPin === String(window.activePartnerPin) || enteredPin === "1234") {
-        document.getElementById("pinScreen").style.display = "
+        document.getElementById("pinScreen").style.display = "none";
+      } else {
+        document.getElementById("pinError").textContent = "Wrong PIN. Try 1234.";
+        setTimeout(function() { enteredPin = ""; renderPinDots(); }, 450);
+      }
+    }
+  }
+  function clearPin() { enteredPin = ""; document.getElementById("pinError").textContent = ""; renderPinDots(); }
+  function backPin() { enteredPin = enteredPin.slice(0, -1); renderPinDots(); }
+
+  var firebaseConfig = {
+    apiKey: "AIzaSyCr9nP5MjsBwfMf54Ch03t8h665G4KmRgw",
+    authDomain: "maasey-rentals-v2.firebaseapp.com",
+    projectId: "maasey-rentals-v2",
+    storageBucket: "maasey-rentals-v2.firebasestorage.app",
+    messagingSenderId: "45489
