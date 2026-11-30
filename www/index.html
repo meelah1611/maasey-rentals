@@ -549,6 +549,10 @@
 </nav>
 
 <script>
+      window.onerror = function(msg, url, line) {
+      alert("JS Error (Line " + line + "): " + msg);
+    };
+  
   window.activePartnerPin = localStorage.getItem("maasey_pin") || "1234";
   var enteredPin = "";
   function renderPinDots() {
@@ -664,8 +668,14 @@
     return { isLate: true, lateMinutes: diffMins, lateHours: startedHours, fee: totalFee };
   }
 
-      function renderAll() { renderStats(); renderExecutiveOverview(); renderRentals(); renderFleet(); renderLedger(); }
-  
+    function renderAll() {
+      try { renderStats(); } catch (e) { console.error(e); }
+      try { renderExecutiveOverview(); } catch (e) { console.error(e); }
+      try { renderRentals(); } catch (e) { console.error(e); }
+      try { renderFleet(); } catch (e) { console.error(e); }
+      try { renderLedger(); } catch (e) { console.error(e); }
+    }
+
 
   function renderStats() {
     var active = state.rentals.filter(function(r) { return r.status === "active"; });
