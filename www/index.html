@@ -440,7 +440,8 @@
     db.collection("config").doc("main").get({ source: "server" }).then(function() {
       setSyncBadge("● Cloud Live", "ok");
     }).catch(function() {});
-
+    db.collection("config").doc("main").onSnapshot(function(snap) {
+  
       setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
       if (snap.exists) {
         state.settings = Object.assign({}, state.settings, snap.data());
