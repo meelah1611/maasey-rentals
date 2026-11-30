@@ -74,22 +74,23 @@
     .btn {
       border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+      touch-action: manipulation;
     }
     .btn-primary { background: var(--gold); color: #000; }
     .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
-    .btn-sm { padding: 7px 11px; font-size: 12px; }
+    .btn-sm { padding: 8px 12px; font-size: 12px; }
     .btn-block { width: 100%; padding: 13px; font-size: 15px; margin-bottom: 10px; }
     .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-    input, select, textarea {
+    input, select {
       width: 100%; background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
       padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none;
     }
     input:focus, select:focus { border-color: var(--gold); }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 500;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 500;
       display: none; align-items: flex-end; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
@@ -115,9 +116,20 @@
       padding: 12px; font-family: monospace; font-size: 12px; white-space: pre-wrap;
       color: #e5e7eb; margin-bottom: 14px; line-height: 1.45;
     }
+    @media print {
+      body * { visibility: hidden; }
+      #printInvoiceArea, #printInvoiceArea * { visibility: visible; }
+      #printInvoiceArea {
+        position: fixed; inset: 0; background: #fff !important; color: #000 !important;
+        padding: 24px; font-family: sans-serif; display: block !important;
+      }
+    }
+    #printInvoiceArea { display: none; }
   </style>
 </head>
 <body>
+
+<div id="printInvoiceArea"></div>
 
 <div id="pinScreen">
   <div class="pin-box">
@@ -147,7 +159,7 @@
 <header>
   <div class="brand">
     <h1>MaaSeY RenTals</h1>
-    <span>FleetLedger Live • 7380308</span>
+    <span>FleetLedger v2.2 • 7380308</span>
   </div>
   <div id="syncStatus" class="sync-pill">● Connecting...</div>
 </header>
@@ -163,7 +175,7 @@
   <div id="tab-rentals" class="section active">
     <div class="section-header">
       <div class="section-title">Active & Recent Rentals</div>
-      <button class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
     </div>
     <div id="rentalsList"></div>
   </div>
@@ -171,7 +183,7 @@
   <div id="tab-fleet" class="section">
     <div class="section-header">
       <div class="section-title">Motorbike Fleet</div>
-      <button class="btn btn-primary btn-sm" onclick="openBikeModal()">+ Add Bike</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openBikeModal()">+ Add Bike</button>
     </div>
     <div id="fleetList"></div>
   </div>
@@ -179,7 +191,7 @@
   <div id="tab-finance" class="section">
     <div class="section-header">
       <div class="section-title">Income & Expenses</div>
-      <button class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
     </div>
     <div id="ledgerList"></div>
   </div>
@@ -194,7 +206,7 @@
         <div class="form-group"><label>Late Rate (MVR / Hour)</label><input type="number" id="setLateRate" /></div>
       </div>
       <div class="form-group"><label>Partner Access PIN (4 Digits)</label><input type="text" id="setPin" maxlength="4" /></div>
-      <button class="btn btn-primary btn-block" onclick="saveSettings()">Save & Sync Settings</button>
+      <button type="button" class="btn btn-primary btn-block" onclick="saveSettings()">Save & Sync Settings</button>
     </div>
   </div>
 </div>
@@ -202,7 +214,7 @@
 <!-- New Rental Modal -->
 <div class="modal-backdrop" id="rentalModal">
   <div class="modal">
-    <div class="modal-head"><h3>New Bike Rental</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('rentalModal')">Close</button></div>
+    <div class="modal-head"><h3>New Bike Rental</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('rentalModal')">Close</button></div>
     <div class="form-group"><label>Select Available Bike</label><select id="rBike" onchange="recalcRentalEstimate()"></select></div>
     <div class="row-2">
       <div class="form-group"><label>Customer Name</label><input type="text" id="rCustName" placeholder="Full Name" /></div>
@@ -217,14 +229,14 @@
       <div class="form-group"><label>Base Rental Total (MVR)</label><input type="number" id="rBaseFee" placeholder="250" /></div>
       <div class="form-group"><label>Security Deposit (MVR)</label><input type="number" id="rDeposit" value="500" /></div>
     </div>
-    <button class="btn btn-primary btn-block" onclick="createRental()">Start Rental & Sync</button>
+    <button type="button" class="btn btn-primary btn-block" onclick="createRental()">Start Rental & Sync</button>
   </div>
 </div>
 
 <!-- Extend Rental Modal -->
 <div class="modal-backdrop" id="extendModal">
   <div class="modal">
-    <div class="modal-head"><h3>Extend Active Rental</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('extendModal')">Close</button></div>
+    <div class="modal-head"><h3>Extend Active Rental</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('extendModal')">Close</button></div>
     <div id="extendSummary" class="card" style="background:var(--card-alt);"></div>
     <label>Quick Add Time</label>
     <div class="preset-row">
@@ -238,14 +250,14 @@
     </div>
     <div class="form-group"><label>Extension Note (Optional)</label><input type="text" id="extNote" placeholder="e.g. Extended 1 extra day via Viber" /></div>
     <input type="hidden" id="extRentalId" />
-    <button class="btn btn-primary btn-block" onclick="saveRentalExtension()">Confirm Extension & Sync</button>
+    <button type="button" class="btn btn-primary btn-block" onclick="saveRentalExtension()">Confirm Extension & Sync</button>
   </div>
 </div>
 
 <!-- Add Bike Modal -->
 <div class="modal-backdrop" id="bikeModal">
   <div class="modal">
-    <div class="modal-head"><h3>Add Motorbike</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('bikeModal')">Close</button></div>
+    <div class="modal-head"><h3>Add Motorbike</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('bikeModal')">Close</button></div>
     <div class="form-group"><label>Model Name</label><input type="text" id="bModel" value="Honda Air Blade 2026" /></div>
     <div class="row-2">
       <div class="form-group"><label>Registration / Plate</label><input type="text" id="bPlate" placeholder="A0B 1234" /></div>
@@ -255,27 +267,27 @@
       <div class="form-group"><label>Current Odometer (km)</label><input type="number" id="bOdo" value="0" /></div>
       <div class="form-group"><label>Next Service Due (km)</label><input type="number" id="bNextService" value="2000" /></div>
     </div>
-    <button class="btn btn-primary btn-block" onclick="addBike()">Save Bike to Fleet</button>
+    <button type="button" class="btn btn-primary btn-block" onclick="addBike()">Save Bike to Fleet</button>
   </div>
 </div>
 
 <!-- Expense Modal -->
 <div class="modal-backdrop" id="expenseModal">
   <div class="modal">
-    <div class="modal-head"><h3>Log Business Expense</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('expenseModal')">Close</button></div>
+    <div class="modal-head"><h3>Log Business Expense</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('expenseModal')">Close</button></div>
     <div class="form-group"><label>Description</label><input type="text" id="eTitle" placeholder="Engine oil & filter change" /></div>
     <div class="row-2">
       <div class="form-group"><label>Amount (MVR)</label><input type="number" id="eAmount" placeholder="350" /></div>
       <div class="form-group"><label>Bike Plate (Optional)</label><input type="text" id="ePlate" placeholder="A0B 1234" /></div>
     </div>
-    <button class="btn btn-primary btn-block" onclick="addExpense()">Save Expense</button>
+    <button type="button" class="btn btn-primary btn-block" onclick="addExpense()">Save Expense</button>
   </div>
 </div>
 
 <!-- Return / Check-in Modal -->
 <div class="modal-backdrop" id="checkinModal">
   <div class="modal">
-    <div class="modal-head"><h3>Complete Bike Return</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('checkinModal')">Close</button></div>
+    <div class="modal-head"><h3>Complete Bike Return</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('checkinModal')">Close</button></div>
     <div id="checkinSummary" class="card" style="background:var(--card-alt);"></div>
     <div class="row-2">
       <div class="form-group"><label>Final Late Fee (MVR)</label><input type="number" id="cLateFee" /></div>
@@ -290,28 +302,27 @@
       </select>
     </div>
     <input type="hidden" id="cRentalId" />
-    <button class="btn btn-primary btn-block" onclick="finalizeReturn()">Close Rental & Open Receipt</button>
+    <button type="button" class="btn btn-primary btn-block" onclick="finalizeReturn()">Close Rental & Open Receipt</button>
   </div>
 </div>
 
-<!-- PDF & Receipt Share Modal -->
+<!-- Receipt & PDF Modal -->
 <div class="modal-backdrop" id="receiptModal">
   <div class="modal">
-    <div class="modal-head"><h3>Rental Receipt</h3><button class="btn btn-secondary btn-sm" onclick="closeModal('receiptModal')">Close</button></div>
+    <div class="modal-head"><h3>Customer Receipt</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('receiptModal')">Close</button></div>
     <div id="receiptPreviewText" class="receipt-preview-box"></div>
-    <button type="button" class="btn btn-primary btn-block" onclick="shareCurrentPdf()">📤 Share PDF Receipt (Viber / WhatsApp)</button>
-    <a id="pdfDownloadLink" class="btn btn-secondary btn-block" download="MaaSeY_Receipt.pdf" target="_blank">📥 Download / Open PDF File</a>
+    <button type="button" class="btn btn-primary btn-block" onclick="shareCurrentPdf()">📤 Share Receipt / PDF</button>
+    <button type="button" class="btn btn-secondary btn-block" onclick="printAsPdf()">🖨️ Save as PDF / Print</button>
     <button type="button" class="btn btn-secondary btn-block" onclick="copyReceiptText()">💬 Copy Receipt Text for Viber</button>
   </div>
 </div>
 
 <nav class="bottom-nav">
-  <button class="nav-item active" onclick="switchTab('rentals', this)"><span class="nav-icon">🏍️</span>Rentals</button>
-  <button class="nav-item" onclick="switchTab('fleet', this)"><span class="nav-icon">🔧</span>Fleet</button>
-  <button class="nav-item" onclick="switchTab('finance', this)"><span class="nav-icon">💰</span>Ledger</button>
-  <button class="nav-item" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Rules</button>
+  <button type="button" class="nav-item active" onclick="switchTab('rentals', this)"><span class="nav-icon">🏍️</span>Rentals</button>
+  <button type="button" class="nav-item" onclick="switchTab('fleet', this)"><span class="nav-icon">🔧</span>Fleet</button>
+  <button type="button" class="nav-item" onclick="switchTab('finance', this)"><span class="nav-icon">💰</span>Ledger</button>
+  <button type="button" class="nav-item" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Rules</button>
 </nav>
-
 <script>
   window.activePartnerPin = localStorage.getItem("maasey_pin") || "1234";
   var enteredPin = "";
@@ -340,4 +351,507 @@
     authDomain: "maasey-rentals-v2.firebaseapp.com",
     projectId: "maasey-rentals-v2",
     storageBucket: "maasey-rentals-v2.firebasestorage.app",
-    messagingSenderId: "45489
+    messagingSenderId: "45489478805",
+    appId: "1:45489478805:web:2909b58e0db74975f44f9c"
+  };
+
+  var db = null;
+  var state = {
+    bikes: [], rentals: [], expenses: [],
+    settings: { bizName: "MaaSeY RenTals", bizPhone: "7380308", graceMinutes: 15, lateRatePerHour: 50, partnerPin: "1234" }
+  };
+
+  function setSyncBadge(text, mode) {
+    var el = document.getElementById("syncStatus");
+    el.textContent = text;
+    el.className = "sync-pill" + (mode ? " " + mode : "");
+  }
+
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    db.settings({ experimentalForceLongPolling: true });
+    db.enablePersistence({ synchronizeTabs: true }).catch(function() {});
+
+    db.collection("config").doc("main").onSnapshot(function(snap) {
+      setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
+      if (snap.exists) {
+        state.settings = Object.assign({}, state.settings, snap.data());
+        window.activePartnerPin = state.settings.partnerPin;
+        localStorage.setItem("maasey_pin", state.settings.partnerPin);
+      } else {
+        db.collection("config").doc("main").set(state.settings);
+      }
+      populateSettingsForm();
+      renderAll();
+    }, function(err) {
+      setSyncBadge("● Sync Error: " + err.code, "err");
+    });
+
+    db.collection("bikes").onSnapshot(function(snap) {
+      setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
+      state.bikes = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
+      renderAll();
+    }, function(err) {
+      setSyncBadge("● Sync Error: " + err.code, "err");
+    });
+
+    db.collection("rentals").onSnapshot(function(snap) {
+      setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
+      state.rentals = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); })
+        .sort(function(a, b) { return new Date(b.startTime) - new Date(a.startTime); });
+      renderAll();
+    });
+
+    db.collection("expenses").onSnapshot(function(snap) {
+      state.expenses = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); })
+        .sort(function(a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+      renderAll();
+    });
+  } catch (e) {
+    setSyncBadge("● Init Error", "err");
+  }
+
+  function esc(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function calculateLateFee(rental, referenceTime) {
+    referenceTime = referenceTime || new Date();
+    if (rental.status === "completed") {
+      return { isLate: (rental.lateFee || 0) > 0, lateMinutes: rental.lateMinutes || 0, lateHours: rental.lateHours || 0, fee: rental.lateFee || 0 };
+    }
+    var expected = new Date(rental.expectedReturn);
+    var diffMins = Math.floor((referenceTime - expected) / 60000);
+    var grace = Number(state.settings.graceMinutes) || 15;
+    var hourlyRate = Number(state.settings.lateRatePerHour) || 50;
+    if (diffMins <= grace) return { isLate: false, lateMinutes: Math.max(0, diffMins), lateHours: 0, fee: 0 };
+
+    var startedHours = Math.ceil((diffMins - grace) / 60);
+    var bike = state.bikes.find(function(b) { return b.id === rental.bikeId; });
+    var dailyCap = bike ? Number(bike.dailyRate) || 250 : 250;
+    var fullExtraDays = Math.floor(startedHours / 24);
+    var remHours = startedHours % 24;
+    var totalFee = (fullExtraDays * dailyCap) + Math.min(remHours * hourlyRate, dailyCap);
+    return { isLate: true, lateMinutes: diffMins, lateHours: startedHours, fee: totalFee };
+  }
+
+  function renderAll() { renderStats(); renderRentals(); renderFleet(); renderLedger(); }
+
+  function renderStats() {
+    var active = state.rentals.filter(function(r) { return r.status === "active"; });
+    var overdueCount = 0;
+    active.forEach(function(r) { if (calculateLateFee(r).isLate) overdueCount++; });
+    var totalIncome = state.rentals.reduce(function(sum, r) { return sum + Number(r.baseFee || 0) + Number(r.lateFee || 0); }, 0);
+    var totalExp = state.expenses.reduce(function(sum, e) { return sum + Number(e.amount || 0); }, 0);
+    var serviceAlerts = state.bikes.filter(function(b) { return Number(b.odometer) >= Number(b.nextServiceOdo) - 150; }).length;
+
+    document.getElementById("statActive").textContent = active.length;
+    document.getElementById("statOverdue").textContent = overdueCount;
+    document.getElementById("statProfit").textContent = (totalIncome - totalExp).toLocaleString();
+    document.getElementById("statAlerts").textContent = serviceAlerts;
+  }
+
+  function renderRentals() {
+    var container = document.getElementById("rentalsList");
+    if (!state.rentals.length) {
+      container.innerHTML = '<div class="empty">No rentals logged yet. Tap <b>+ New Rental</b> to start.</div>';
+      return;
+    }
+    container.innerHTML = state.rentals.map(function(r) {
+      var late = calculateLateFee(r);
+      var isAct = r.status === "active";
+      var badgeClass = !isAct ? "badge-avail" : (late.isLate ? "badge-overdue" : "badge-active");
+      var badgeText = !isAct ? "Completed" : (late.isLate ? "OVERDUE (" + late.lateMinutes + "m)" : "Active");
+      var returnFmt = new Date(r.expectedReturn).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      var extCount = Number(r.extensionCount || 0);
+      var extTotal = Number(r.extensionFeeTotal || 0);
+      return '<div class="card ' + (isAct && late.isLate ? "overdue" : "") + '">' +
+        '<div class="card-top"><div><strong>' + esc(r.bikeModel) + ' (' + esc(r.bikePlate) + ')</strong><div class="meta">Customer: <b>' + esc(r.custName) + '</b> • ' + esc(r.custPhone) + '</div></div>' +
+        '<span class="badge ' + badgeClass + '">' + badgeText + '</span></div>' +
+        '<div class="meta">Due Back: <b>' + returnFmt + '</b><br/>Total Rent: <b>MVR ' + r.baseFee + '</b> • Deposit: <b>MVR ' + (r.deposit || 0) + '</b></div>' +
+        (extCount > 0 ? '<div class="ext-tag">⏱️ Extended ' + extCount + 'x (+MVR ' + extTotal + ')' + (r.lastExtensionNote ? ' • ' + esc(r.lastExtensionNote) : '') + '</div>' : '') +
+        (late.isLate ? '<div class="fee-banner"><span>Late Fee (' + late.lateHours + 'h billed after ' + state.settings.graceMinutes + 'm grace)</span><span>+ MVR ' + late.fee + '</span></div>' : '') +
+        '<div class="card-actions">' +
+        (isAct ? '<button type="button" class="btn btn-primary btn-sm" data-action="checkin" data-id="' + esc(r.id) + '">Return & Settle</button>' : '') +
+        (isAct ? '<button type="button" class="btn btn-secondary btn-sm" data-action="extend" data-id="' + esc(r.id) + '">⏱️ Extend</button>' : '') +
+        '<button type="button" class="btn btn-secondary btn-sm" data-action="receipt" data-id="' + esc(r.id) + '">📄 Receipt</button>' +
+        '</div></div>';
+    }).join("");
+  }
+
+  document.getElementById("rentalsList").addEventListener("click", function(e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var action = btn.getAttribute("data-action");
+    var id = btn.getAttribute("data-id");
+    if (action === "checkin") openCheckinModal(id);
+    else if (action === "extend") openExtendModal(id);
+    else if (action === "receipt") openReceiptModal(id);
+  });
+
+  function renderFleet() {
+    var container = document.getElementById("fleetList");
+    if (!state.bikes.length) {
+      container.innerHTML = '<div class="empty">No bikes added yet. Tap <b>+ Add Bike</b> to register your Honda Air Blades.</div>';
+      return;
+    }
+    container.innerHTML = state.bikes.map(function(b) {
+      var kmLeft = Number(b.nextServiceOdo) - Number(b.odometer);
+      var needsService = kmLeft <= 150;
+      return '<div class="card ' + (needsService ? "overdue" : "") + '">' +
+        '<div class="card-top"><div><strong>' + esc(b.model) + ' — ' + esc(b.plate) + '</strong><div class="meta">Daily Rate: <b>MVR ' + b.dailyRate + '</b> • Odometer: <b>' + b.odometer + ' km</b></div></div>' +
+        '<span class="badge ' + (b.status === "available" ? "badge-avail" : "badge-active") + '">' + esc(b.status) + '</span></div>' +
+        '<div class="meta" style="color:' + (needsService ? "#fca5a5" : "var(--muted)") + '">' + (needsService ? '⚠️ Service Due Soon (' + kmLeft + ' km remaining)' : 'Next service at ' + b.nextServiceOdo + ' km (' + kmLeft + ' km left)') + '</div>' +
+        '<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">✅ Reset Oil Service (+2000 km)</button></div></div>';
+    }).join("");
+  }
+
+  function renderLedger() {
+    var container = document.getElementById("ledgerList");
+    var items = []
+      .concat(state.rentals.map(function(r) { return { date: r.startTime, title: "Rental: " + r.bikePlate + " (" + r.custName + ")" + (r.extensionCount ? " [Extended]" : ""), amount: Number(r.baseFee || 0) + Number(r.lateFee || 0), type: "in" }; }))
+      .concat(state.expenses.map(function(e) { return { date: e.createdAt, title: "Expense: " + e.title + (e.plate ? " (" + e.plate + ")" : ""), amount: Number(e.amount || 0), type: "out" }; }))
+      .sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+    if (!items.length) { container.innerHTML = '<div class="empty">No financial transactions yet.</div>'; return; }
+    container.innerHTML = items.map(function(i) {
+      return '<div class="card" style="padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">' +
+        '<div><div style="font-size:14px; font-weight:600;">' + esc(i.title) + '</div><div class="meta" style="margin-top:2px;">' + new Date(i.date).toLocaleDateString() + '</div></div>' +
+        '<div style="font-weight:700; color:' + (i.type === "in" ? "var(--success)" : "var(--danger)") + ';">' + (i.type === "in" ? "+" : "-") + ' MVR ' + i.amount + '</div></div>';
+    }).join("");
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll(".section").forEach(function(s) { s.classList.remove("active"); });
+    document.getElementById("tab-" + tab).classList.add("active");
+    document.querySelectorAll(".nav-item").forEach(function(n) { n.classList.remove("active"); });
+    btn.classList.add("active");
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  function openRentalModal() {
+    var avail = state.bikes.filter(function(b) { return b.status === "available"; });
+    if (!avail.length) { alert("No available bikes right now. Add a bike in the Fleet tab first."); return; }
+    document.getElementById("rBike").innerHTML = avail.map(function(b) {
+      return '<option value="' + esc(b.id) + '" data-rate="' + b.dailyRate + '">' + esc(b.model) + ' (' + esc(b.plate) + ') — MVR ' + b.dailyRate + '/day</option>';
+    }).join("");
+    var now = new Date();
+    var tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    document.getElementById("rStart").value = toLocalInput(now);
+    document.getElementById("rEnd").value = toLocalInput(tomorrow);
+    recalcRentalEstimate();
+    document.getElementById("rentalModal").classList.add("open");
+  }
+
+  function recalcRentalEstimate() {
+    var sel = document.getElementById("rBike");
+    var rate = Number(sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].dataset.rate : 250);
+    var days = Math.max(1, Math.ceil((new Date(document.getElementById("rEnd").value) - new Date(document.getElementById("rStart").value)) / (1000 * 60 * 60 * 24)));
+    document.getElementById("rBaseFee").value = days * rate;
+  }
+
+  function createRental() {
+    var bikeId = document.getElementById("rBike").value;
+    var bike = state.bikes.find(function(b) { return b.id === bikeId; });
+    var custName = document.getElementById("rCustName").value.trim();
+    if (!bike || !custName) { alert("Please enter customer name."); return; }
+    closeModal("rentalModal");
+    db.collection("rentals").add({
+      bikeId: bike.id, bikeModel: bike.model, bikePlate: bike.plate,
+      custName: custName, custPhone: document.getElementById("rCustPhone").value.trim(),
+      custId: document.getElementById("rCustId").value.trim(),
+      startTime: new Date(document.getElementById("rStart").value).toISOString(),
+      expectedReturn: new Date(document.getElementById("rEnd").value).toISOString(),
+      baseFee: Number(document.getElementById("rBaseFee").value || 0),
+      deposit: Number(document.getElementById("rDeposit").value || 0),
+      extensionCount: 0, extensionFeeTotal: 0,
+      lateFee: 0, status: "active"
+    });
+    db.collection("bikes").doc(bike.id).update({ status: "rented" });
+  }
+
+  function openExtendModal(rentalId) {
+    var r = state.rentals.find(function(x) { return x.id === rentalId; });
+    if (!r) return;
+    var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
+    var dailyRate = bike ? Number(bike.dailyRate || 250) : 250;
+    var currentEnd = new Date(r.expectedReturn);
+    var defaultNewEnd = new Date(currentEnd.getTime() + 24 * 60 * 60 * 1000);
+
+    document.getElementById("extRentalId").value = r.id;
+    document.getElementById("extNewEnd").value = toLocalInput(defaultNewEnd);
+    document.getElementById("extExtraFee").value = dailyRate;
+    document.getElementById("extNote").value = "";
+    document.getElementById("extendSummary").innerHTML =
+      '<strong>' + esc(r.bikeModel) + ' (' + esc(r.bikePlate) + ')</strong><br/>' +
+      '<span class="meta">Customer: ' + esc(r.custName) + ' • Daily Rate: MVR ' + dailyRate + '<br/>' +
+      'Current Return Due: <b>' + currentEnd.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + '</b><br/>' +
+      'Current Rental Total: <b>MVR ' + r.baseFee + '</b></span>';
+
+    document.getElementById("extendModal").classList.add("open");
+  }
+
+  function addExtensionPreset(addHours, addDays) {
+    var id = document.getElementById("extRentalId").value;
+    var r = state.rentals.find(function(x) { return x.id === id; });
+    if (!r) return;
+    var baseEnd = new Date(r.expectedReturn);
+    var updated = new Date(baseEnd.getTime() + (addHours * 3600000) + (addDays * 86400000));
+    document.getElementById("extNewEnd").value = toLocalInput(updated);
+    recalcExtensionFee();
+  }
+
+  function recalcExtensionFee() {
+    var id = document.getElementById("extRentalId").value;
+    var r = state.rentals.find(function(x) { return x.id === id; });
+    if (!r) return;
+    var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
+    var dailyRate = bike ? Number(bike.dailyRate || 250) : 250;
+    var hourlyRate = Number(state.settings.lateRatePerHour) || 50;
+
+    var oldEnd = new Date(r.expectedReturn);
+    var newEnd = new Date(document.getElementById("extNewEnd").value);
+    var diffHours = Math.max(0, (newEnd - oldEnd) / 3600000);
+    var fullDays = Math.floor(diffHours / 24);
+    var remHours = Math.ceil(diffHours % 24);
+    var suggestedFee = (fullDays * dailyRate) + Math.min(remHours * hourlyRate, dailyRate);
+    document.getElementById("extExtraFee").value = suggestedFee;
+  }
+
+  function saveRentalExtension() {
+    var id = document.getElementById("extRentalId").value;
+    var r = state.rentals.find(function(x) { return x.id === id; });
+    if (!r) return;
+
+    var newEndVal = document.getElementById("extNewEnd").value;
+    var newEndDate = new Date(newEndVal);
+    if (!newEndVal || newEndDate <= new Date(r.expectedReturn)) {
+      alert("New return time must be later than the current return time.");
+      return;
+    }
+
+    var extraFee = Number(document.getElementById("extExtraFee").value || 0);
+    var note = document.getElementById("extNote").value.trim();
+    var updatedBaseFee = Number(r.baseFee || 0) + extraFee;
+    var updatedExtCount = Number(r.extensionCount || 0) + 1;
+    var updatedExtTotal = Number(r.extensionFeeTotal || 0) + extraFee;
+
+    closeModal("extendModal");
+    db.collection("rentals").doc(id).update({
+      expectedReturn: newEndDate.toISOString(),
+      baseFee: updatedBaseFee,
+      extensionCount: updatedExtCount,
+      extensionFeeTotal: updatedExtTotal,
+      lastExtensionNote: note || ("+" + extraFee + " MVR until " + newEndDate.toLocaleDateString())
+    });
+  }
+
+  function openBikeModal() { document.getElementById("bikeModal").classList.add("open"); }
+  function addBike() {
+    var model = document.getElementById("bModel").value.trim();
+    var plate = document.getElementById("bPlate").value.trim().toUpperCase();
+    if (!model || !plate) { alert("Enter model and plate number."); return; }
+    closeModal("bikeModal");
+    db.collection("bikes").add({
+      model: model, plate: plate, dailyRate: Number(document.getElementById("bRate").value || 250),
+      odometer: Number(document.getElementById("bOdo").value || 0),
+      nextServiceOdo: Number(document.getElementById("bNextService").value || 2000), status: "available"
+    });
+  }
+
+  function logService(bikeId) {
+    var bike = state.bikes.find(function(b) { return b.id === bikeId; });
+    if (bike) db.collection("bikes").doc(bikeId).update({ nextServiceOdo: Number(bike.odometer) + 2000 });
+  }
+
+  function openExpenseModal() { document.getElementById("expenseModal").classList.add("open"); }
+  function addExpense() {
+    var title = document.getElementById("eTitle").value.trim();
+    var amount = Number(document.getElementById("eAmount").value || 0);
+    if (!title || !amount) { alert("Enter description and amount."); return; }
+    closeModal("expenseModal");
+    db.collection("expenses").add({
+      title: title, amount: amount, plate: document.getElementById("ePlate").value.trim().toUpperCase(), createdAt: new Date().toISOString()
+    });
+  }
+
+  function openCheckinModal(rentalId) {
+    var r = state.rentals.find(function(x) { return x.id === rentalId; });
+    var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
+    var late = calculateLateFee(r);
+    document.getElementById("cRentalId").value = r.id;
+    document.getElementById("cLateFee").value = late.fee;
+    document.getElementById("cOdo").value = bike ? bike.odometer : 0;
+    document.getElementById("checkinSummary").innerHTML = '<strong>' + esc(r.bikeModel) + ' (' + esc(r.bikePlate) + ')</strong><br/><span class="meta">Customer: ' + esc(r.custName) + ' (' + esc(r.custPhone) + ')<br/>Total Rent (incl. extensions): MVR ' + r.baseFee + ' • Deposit Held: MVR ' + (r.deposit || 0) + '<br/>Calculated Late Fee: <b style="color:' + (late.isLate ? "var(--danger)" : "var(--success)") + '">MVR ' + late.fee + '</b></span>';
+    document.getElementById("checkinModal").classList.add("open");
+  }
+
+    function finalizeReturn() {
+    var id = document.getElementById("cRentalId").value;
+    var r = state.rentals.find(function(x) { return x.id === id; });
+    var lateFee = Number(document.getElementById("cLateFee").value || 0);
+    var newOdo = Number(document.getElementById("cOdo").value || 0);
+    var depositStatus = document.getElementById("cDepositStatus").value;
+    closeModal("checkinModal");
+    db.collection("rentals").doc(id).update({ status: "completed", actualReturn: new Date().toISOString(), lateFee: lateFee, depositStatus: depositStatus });
+    if (r.bikeId) db.collection("bikes").doc(r.bikeId).update({ status: "available", odometer: newOdo });
+    setTimeout(function() { openReceiptModal(id); }, 450);
+  }
+
+  function populateSettingsForm() {
+    document.getElementById("setBizName").value = state.settings.bizName;
+    document.getElementById("setBizPhone").value = state.settings.bizPhone;
+    document.getElementById("setGrace").value = state.settings.graceMinutes;
+    document.getElementById("setLateRate").value = state.settings.lateRatePerHour;
+    document.getElementById("setPin").value = state.settings.partnerPin;
+  }
+
+  function saveSettings() {
+    var updated = {
+      bizName: document.getElementById("setBizName").value.trim() || "MaaSeY RenTals",
+      bizPhone: document.getElementById("setBizPhone").value.trim() || "7380308",
+      graceMinutes: Number(document.getElementById("setGrace").value || 15),
+      lateRatePerHour: Number(document.getElementById("setLateRate").value || 50),
+      partnerPin: document.getElementById("setPin").value.trim() || "1234"
+    };
+    window.activePartnerPin = updated.partnerPin;
+    localStorage.setItem("maasey_pin", updated.partnerPin);
+    db.collection("config").doc("main").set(updated);
+    alert("Settings saved and synced to all partner phones!");
+  }
+
+  var activePdfBlob = null;
+  var activePdfFileName = "MaaSeY_Receipt.pdf";
+  var activeReceiptPlainText = "";
+
+  function openReceiptModal(rentalId) {
+    var r = state.rentals.find(function(x) { return x.id === rentalId; });
+    if (!r) { alert("Rental not found."); return; }
+
+    var late = calculateLateFee(r);
+    var finalLate = r.status === "completed" ? Number(r.lateFee || 0) : late.fee;
+    var baseFee = Number(r.baseFee || 0);
+    var grandTotal = baseFee + finalLate;
+    var extCount = Number(r.extensionCount || 0);
+    var receiptCode = String(r.id).slice(0, 8).toUpperCase();
+
+    activeReceiptPlainText =
+      "🏍️ *" + state.settings.bizName + "*\n" +
+      "Tel / Viber: " + state.settings.bizPhone + "\n" +
+      "------------------------\n" +
+      "Receipt #: " + receiptCode + "\n" +
+      "Customer: " + r.custName + "\n" +
+      "Phone: " + (r.custPhone || "-") + "\n" +
+      "Bike: " + r.bikeModel + " (" + r.bikePlate + ")\n" +
+      "Start: " + new Date(r.startTime).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "\n" +
+      "Return Due: " + new Date(r.expectedReturn).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "\n" +
+      "------------------------\n" +
+      "Rental Fee" + (extCount > 0 ? " (incl. " + extCount + "x ext)" : "") + ": MVR " + baseFee.toFixed(2) + "\n" +
+      "Late Fee: MVR " + finalLate.toFixed(2) + "\n" +
+      "*TOTAL PAID: MVR " + grandTotal.toFixed(2) + "*\n" +
+      "Deposit: MVR " + Number(r.deposit || 0).toFixed(2) + " (" + (r.depositStatus || "Held") + ")";
+
+    document.getElementById("receiptPreviewText").textContent = activeReceiptPlainText;
+
+    document.getElementById("printInvoiceArea").innerHTML =
+      '<div style="background:#12161f;color:#eab308;padding:18px;border-radius:8px;">' +
+      '<h2 style="margin:0;">' + esc(state.settings.bizName) + '</h2>' +
+      '<p style="color:#ddd;margin:4px 0 0;">Contact / Viber: ' + esc(state.settings.bizPhone) + ' | Maldives</p></div>' +
+      '<h3 style="margin:18px 0 6px;">RENTAL RECEIPT / INVOICE</h3>' +
+      '<p><b>Receipt #:</b> ' + receiptCode + ' &nbsp;|&nbsp; <b>Date:</b> ' + new Date().toLocaleDateString() + '</p><hr/>' +
+      '<p><b>Customer:</b> ' + esc(r.custName) + '<br/><b>Phone:</b> ' + esc(r.custPhone || "-") + '<br/><b>ID / Passport:</b> ' + esc(r.custId || "-") + '</p>' +
+      '<p><b>Motorbike:</b> ' + esc(r.bikeModel) + ' (' + esc(r.bikePlate) + ')<br/><b>Start:</b> ' + new Date(r.startTime).toLocaleString() + '<br/><b>Return Due:</b> ' + new Date(r.expectedReturn).toLocaleString() + '</p><hr/>' +
+      '<p>Motorbike Rental' + (extCount > 0 ? ' (incl. ' + extCount + ' ext)' : '') + ': <b>MVR ' + baseFee.toFixed(2) + '</b><br/>' +
+      'Late Fee: <b>MVR ' + finalLate.toFixed(2) + '</b></p>' +
+      '<h3>TOTAL PAID: MVR ' + grandTotal.toFixed(2) + '</h3>' +
+      '<p>Security Deposit: MVR ' + Number(r.deposit || 0).toFixed(2) + ' (' + esc(r.depositStatus || "Held") + ')</p>';
+
+    document.getElementById("receiptModal").classList.add("open");
+
+    activePdfBlob = null;
+    try {
+      var jsPDF = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : window.jsPDF;
+      if (jsPDF) {
+        var docPdf = new jsPDF({ unit: "mm", format: "a5" });
+        docPdf.setFillColor(18, 22, 31);
+        docPdf.rect(0, 0, 148, 34, "F");
+        docPdf.setTextColor(234, 179, 8);
+        docPdf.setFontSize(18);
+        docPdf.text(String(state.settings.bizName), 12, 16);
+        docPdf.setTextColor(220, 220, 220);
+        docPdf.setFontSize(10);
+        docPdf.text("Contact / Viber: " + state.settings.bizPhone + "  |  Maldives", 12, 24);
+        docPdf.setTextColor(30, 30, 30);
+        docPdf.setFontSize(13);
+        docPdf.text("RENTAL RECEIPT / INVOICE", 12, 46);
+        docPdf.setFontSize(10);
+        docPdf.text("Receipt #: " + receiptCode + "   Date: " + new Date().toLocaleDateString(), 12, 54);
+        docPdf.line(12, 59, 136, 59);
+        docPdf.text("Customer: " + (r.custName || "-"), 12, 67);
+        docPdf.text("Phone: " + (r.custPhone || "-"), 12, 74);
+        docPdf.text("ID / Passport: " + (r.custId || "-"), 12, 81);
+        docPdf.text("Motorbike: " + (r.bikeModel || "") + " (" + (r.bikePlate || "") + ")", 12, 88);
+        docPdf.text("Start: " + new Date(r.startTime).toLocaleString(), 12, 95);
+        docPdf.text("Return Due: " + new Date(r.expectedReturn).toLocaleString(), 12, 102);
+        docPdf.line(12, 108, 136, 108);
+        docPdf.text("Rental Fee" + (extCount > 0 ? " (incl. " + extCount + " ext)" : "") + ": MVR " + baseFee.toFixed(2), 12, 118);
+        docPdf.text("Late Fee: MVR " + finalLate.toFixed(2), 12, 126);
+        docPdf.setFontSize(12);
+        docPdf.text("TOTAL PAID: MVR " + grandTotal.toFixed(2), 12, 138);
+        docPdf.setFontSize(9.5);
+        docPdf.text("Security Deposit: MVR " + Number(r.deposit || 0).toFixed(2) + " (" + (r.depositStatus || "Held") + ")", 12, 148);
+        activePdfFileName = "MaaSeY_Receipt_" + (r.custName || "Customer").replace(/[^a-zA-Z0-9]/g, "_") + ".pdf";
+        activePdfBlob = docPdf.output("blob");
+      }
+    } catch (err) {
+      console.error("jsPDF notice:", err);
+    }
+  }
+
+  function shareCurrentPdf() {
+    if (activePdfBlob && navigator.share) {
+      var file = new File([activePdfBlob], activePdfFileName, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ title: state.settings.bizName + " Receipt", text: activeReceiptPlainText, files: [file] }).catch(function() {});
+        return;
+      }
+    }
+    if (navigator.share) {
+      navigator.share({ title: state.settings.bizName + " Receipt", text: activeReceiptPlainText }).catch(function() {});
+      return;
+    }
+    copyReceiptText();
+  }
+
+  function printAsPdf() {
+    window.print();
+  }
+
+  function copyReceiptText() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(activeReceiptPlainText).then(function() {
+        alert("Receipt copied! Paste it directly into Viber.");
+      }).catch(function() { fallbackCopy(activeReceiptPlainText); });
+    } else {
+      fallbackCopy(activeReceiptPlainText);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    alert("Receipt copied! Paste it directly into Viber.");
+  }
+
+  function toLocalInput(date) {
+    function pad(n) { return String(n).padStart(2, "0"); }
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
+  }
+  setInterval(renderAll, 30000);
+</script>
+</body>
+</html>
