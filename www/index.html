@@ -865,16 +865,41 @@
     if (bike) db.collection("bikes").doc(bikeId).update({ nextServiceOdo: Number(bike.odometer) + 2000 });
   }
 
-  function openExpenseModal() { document.getElementById("expenseModal").classList.add("open"); }
-  function addExpense() {
-    var title = document.getElementById("eTitle").value.trim();
-    var amount = Number(document.getElementById("eAmount").value || 0);
-    if (!title || !amount) { alert("Enter description and amount."); return; }
-    closeModal("expenseModal");
-    db.collection("expenses").add({
-      title: title, amount: amount, plate: document.getElementById("ePlate").value.trim().toUpperCase(), createdAt: new Date().toISOString()
-    });
-  }
+    function openExpenseModal() {
+      var sel = document.getElementById("eBike");
+      if (sel) {
+        sel.innerHTML = '<option value="GENERAL">General Expense</option>' +
+          state.bikes.map(function(b) {
+            return '<option value="' + esc(b.id) + '" data-plate="' + esc(b.plate) + '">' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
+          }).join("");
+      }
+      document.getElementById("eTitle").value = "";
+      document.getElementById("eAmount").value = "";
+      document.getElementById("expenseModal").classList.add("open");
+    }
+    function addExpense() {
+      var title = document.getElementById("eTitle").value.trim();
+      var amount = Number(document.getElementById("eAmount").value);
+      var sel = document.getElementById("eBike");
+      var bikeId = sel ? sel.value : "GENERAL";
+      var bikePlate = (sel && sel.selectedIndex > 0) ? (sel.options[sel.selectedIndex].getAttribute("data-plate") || "") : "";
+      var bikeLabel = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : "General Business Expense";
+      if (!title || !amount) { alert("Enter description and amount"); return; }
+      closeModal("expenseModal");
+      db.collection("expenses").add({
+        title: title,
+        amount: amount,
+        bikeId: bikeId,
+        plate: bikePlate,
+        bikeLabel: bikeLabel,
+        date: new Date().toISOString()
+      }).then(function() {
+        renderAll();
+      }).catch(function(err) {
+        alert("Expense Save Error: " + err.message);
+      });
+    }
+
 
   function openCheckinModal(rentalId) {
     var r = state.rentals.find(function(x) { return x.id === rentalId; });
