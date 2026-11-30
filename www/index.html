@@ -552,11 +552,13 @@
 </nav>
 
 <script>
-      window.onerror = function(msg, url, line) {
-      alert("JS Error (Line " + line + "): " + msg);
-    };
+window.onerror = function(msg, url, line) {
+  alert("JS Error (Line " + line + "): " + msg);
+};
+</script>
+<script>
+      window.activePartnerPin = localStorage.getItem("maasey_partner_pin") || "1234";
   
-  window.activePartnerPin = localStorage.getItem("maasey_pin") || "1234";
   var enteredPin = "";
   function renderPinDots() {
     var dots = document.querySelectorAll("#pinDots .pin-dot");
