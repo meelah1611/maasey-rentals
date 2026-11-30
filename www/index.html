@@ -237,7 +237,8 @@
       <div class="section-title">Income & Expenses</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
     </div>    <div id="ledgerFilterBar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;"></div>
-    
+        <div id="bikeFinanceSummary" style="margin-bottom:14px;"></div>
+
     <div id="ledgerList"></div>
   </div>
 
@@ -563,6 +564,14 @@
   });
 
   function renderFleet() {
+          var expSel = document.getElementById("eBike");
+      if (expSel) {
+        expSel.innerHTML = '<option value="GENERAL">General Expense</option>' +
+          state.bikes.map(function(b) {
+            return '<option value="' + esc(b.id) + '" data-plate="' + esc(b.plate) + '">' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
+          }).join("");
+      }
+    
     var container = document.getElementById("fleetList");
     if (!state.bikes.length) {
       container.innerHTML = '<div class="empty">No bikes added yet. Tap <b>+ Add Bike</b> to register your Honda Air Blades.</div>';
@@ -588,7 +597,38 @@
       var bar = document.getElementById("ledgerFilterBar");
       var container = document.getElementById("ledgerList");
       if (!container) return;
+      var summaryBox = document.getElementById("bikeFinanceSummary");
+      if (summaryBox) {
+        summaryBox.innerHTML = state.bikes.map(function(b) {
+          var bikeIncome = state.rentals
+            .filter(function(r) { return r.bikeId === b.id || r.bikePlate === b.plate; })
+            .reduce(function(sum, r) { return sum + Number(r.baseFee || 0) + Number(r.lateFee || 0); }, 0);
+          var bikeExp = state.expenses
+            .filter(function(e) { return e.bikeId === b.id || (e.plate && e.plate === b.plate); })
+            .reduce(function(sum, e) { return sum + Number(e.amount || 0); }, 0);
+          var net = bikeIncome - bikeExp;
+          var netColor = net >= 0 ? "#ffffff" : "var(--danger)";
 
+          return '<div class="card" style="padding:14px;margin-bottom:10px;border:1px solid #2b3242;">' +
+            '<div style="font-weight:700;font-size:15px;color:#fff;">' + esc(b.model) + '</div>' +
+            '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">' + esc(b.plate) + '</div>' +
+            '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">' +
+              '<span style="color:#cbd5e1;">Rental income</span>' +
+              '<strong style="color:var(--success);">MVR ' + bikeIncome.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) + '</strong>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;">' +
+              '<span style="color:#cbd5e1;">Assigned expenses</span>' +
+              '<strong style="color:var(--danger);">MVR ' + bikeExp.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) + '</strong>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;font-size:14px;padding-top:8px;border-top:1px solid #232936;">' +
+              '<span style="color:#fff;font-weight:600;">Net contribution</span>' +
+              '<strong style="color:' + netColor + ';">MVR ' + net.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) + '</strong>' +
+            '</div>' +
+          '</div>';
+        }).join("") +
+        (state.bikes.length ? '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Income and expenses assigned to a bike are summarized separately below each motorcycle.</div>' : '');
+      }
+      
       if (bar) {
         var filters = [
           { id: "ALL", label: "All Ledger" },
