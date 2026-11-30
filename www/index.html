@@ -1094,23 +1094,7 @@ window.onerror = function(msg, url, line) {
     }
 
       
-      var title = document.getElementById("eTitle").value.trim();
-      var amount = Number(document.getElementById("eAmount").value);
-      var sel = document.getElementById("eBike");
-      var bikeId = sel ? sel.value : "GENERAL";
-      var bikePlate = (sel && sel.selectedIndex > 0) ? (sel.options[sel.selectedIndex].getAttribute("data-plate") || "") : "";
-      var bikeLabel = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : "General Business Expense";
-      if (!title || !amount) { alert("Enter description and amount"); return; }
-      closeModal("expenseModal");
-      db.collection("expenses").add({
-        title: title,
-        amount: amount,
-        bikeId: bikeId,
-        plate: bikePlate,
-        bikeLabel: bikeLabel,
-        date: new Date().toISOString()
-      });
-    }
+      
     function openCheckinModal(rentalId) {
       var r = state.rentals.find(function(x) { return x.id === rentalId; });
       var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
