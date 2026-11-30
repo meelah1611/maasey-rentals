@@ -549,8 +549,27 @@
     </span>
     <span>Rules</span>
   </button>
-</nav>
 
+  
+</nav>
+  <div class="modal-backdrop" id="qrModal">
+  <div class="modal" style="text-align:center;">
+    <div class="modal-head">
+      <h3 id="qrModalTitle">Vehicle QR Sticker</h3>
+      <button type="button" class="btn" onclick="closeModal('qrModal')">✕</button>
+    </div>
+    <div style="background:#0b0d12;border:2px solid #d4af37;border-radius:14px;padding:18px;margin:10px auto 14px;max-width:280px;">
+      <div style="font-weight:800;font-size:16px;letter-spacing:1px;color:#d4af37;">MAASEY RENTALS</div>
+      <div id="qrBikePlate" style="font-size:13px;color:#f8fafc;font-weight:700;margin:4px 0 12px;"></div>
+      <div style="background:#ffffff;padding:10px;border-radius:10px;display:inline-block;">
+        <img id="qrImg" src="" alt="Bike QR Code" style="width:190px;height:190px;display:block;" />
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:10px;text-transform:uppercase;letter-spacing:0.8px;">Scan to Verify Active Rental</div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Long-press or screenshot the QR card to print and laminate onto this scooter.</p>
+    <a id="qrTestLink" href="#" target="_blank" class="btn btn-primary btn-block">Test Live Verification Page</a>
+  </div>
+  </div>
 <script>
 window.onerror = function(msg, url, line) {
   alert("JS Error (Line " + line + "): " + msg);
@@ -791,8 +810,23 @@ window.onerror = function(msg, url, line) {
     else if (action === "extend") openExtendModal(id);
     else if (action === "receipt") openReceiptModal(id);
   });
+function openBikeQR(bikeId) {
+      var b = state.bikes.find(function(x) { return x.id === bikeId; });
+      if (!b) return;
+      var baseUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, "");
+      if (!baseUrl.endsWith("/")) baseUrl += "/";
+      var verifyUrl = baseUrl + "verify.html?bike=" + encodeURIComponent(b.id);
+      var qrApi = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=1&data=" + encodeURIComponent(verifyUrl);
 
+      document.getElementById("qrModalTitle").textContent = (b.model || "Scooter") + " QR Pass";
+      document.getElementById("qrBikePlate").textContent = (b.model || "") + " · " + (b.plate || "");
+      document.getElementById("qrImg").src = qrApi;
+      document.getElementById("qrTestLink").href = verifyUrl;
+      document.getElementById("qrModal").classList.add("open");
+}
   function renderFleet() {
+        
+    
           var expSel = document.getElementById("eBike");
       if (expSel) {
         expSel.innerHTML = '<option value="GENERAL">General Expense</option>' +
@@ -812,7 +846,8 @@ window.onerror = function(msg, url, line) {
       return '<div class="card ' + (needsService ? "overdue" : "") + '">' +
         '<div class="card-top"><div><strong>' + esc(b.model) + ' — ' + esc(b.plate) + '</strong><div class="meta">Daily Rate: <b>MVR ' + b.dailyRate + '</b> • Odometer: <b>' + b.odometer + ' km</b></div></div>' +
         '<span class="badge ' + (b.status === "available" ? "badge-avail" : "badge-active") + '">' + esc(b.status) + '</span></div>' +
-                  '<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">Reset Service</button><button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">✎ Edit Info</button></div></div>';
+                          '<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">Reset Service</button><button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">✎ Edit Info</button><button type="button" class="btn btn-secondary btn-sm" onclick="openBikeQR(\'' + esc(b.id) + '\')">QR Sticker</button></div></div>';
+
 
             }).join("");
   }
