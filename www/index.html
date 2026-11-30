@@ -892,12 +892,16 @@
         return bikeObj && e.plate && e.plate === bikeObj.plate;
       }).map(function(e) {
         var tag = e.bikeLabel || (e.plate ? "Plate: " + esc(e.plate) : "General Expense");
-        return {
+                return {
+          id: e.id,
           type: "expense",
-          title: esc(e.title) + ' <span style="color:var(--gold);font-size:11px;">[' + tag + ']</span>',
+          rawTitle: e.title || "",
+          bikeId: e.bikeId || "GENERAL",
+          title: esc(e.title) + ' <span style="color:var(--gold);font-size:11px;">(' + esc(tag) + ')</span>',
           amount: Number(e.amount || 0),
           date: e.date || new Date().toISOString()
         };
+
       })).sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
 
       var expTotal = items.filter(function(i) { return i.type === "expense"; })
@@ -909,16 +913,37 @@
           '<strong style="color:var(--danger);font-size:14px;">- MVR ' + expTotal.toLocaleString() + '</strong></div>'
         : '';
 
-      if (!items.length) {
-        container.innerHTML = summaryHtml + '<div class="empty">No entries recorded for this selection.</div>';
-        return;
-      }
+            container.innerHTML = summaryHtml + items.map(function(i) {
+        var isInc = i.type === "income";
+        var bikeOpts = '<option value="GENERAL"' + ((!i.bikeId || i.bikeId === "GENERAL") ? ' selected' : '') + '>General Expense</option>' +
+          state.bikes.map(function(b) {
+            return '<option value="' + esc(b.id) + '" data-plate="' + esc(b.plate) + '"' + (i.bikeId === b.id ? ' selected' : '') + '>' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
+          }).join("");
 
-      container.innerHTML = summaryHtml + items.map(function(i) {
-        var isInc = (i.type === "income");
-        return '<div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
-          '<div><div style="font-size:13px;font-weight:600;">' + i.title + '</div>' +
-          '<div class="meta">' + new Date(i.date).toLocaleDateString() + '</div></div>' +
+        if (isInc) {
+          return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + '</div></div>' +
+            '<div style="font-weight:700;white-space:nowrap;color:var(--success);">+ MVR ' + i.amount.toFixed(2) + '</div></div>';
+        }
+
+        return '<div class="card" style="padding:14px;">' +
+          '<div onclick="toggleExpenseEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
+            '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit</span></div></div>' +
+            '<div style="font-weight:700;white-space:nowrap;color:var(--danger);">- MVR ' + i.amount.toFixed(2) + '</div>' +
+          '</div>' +
+          '<div id="exp-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">' +
+            '<div class="form-group" style="margin-bottom:8px;"><label>Description</label><input type="text" id="exp-title-' + esc(i.id) + '" value="' + esc(i.rawTitle) + '" /></div>' +
+            '<div class="row-2" style="margin-bottom:10px;">' +
+              '<div class="form-group" style="margin-bottom:0;"><label>Amount (MVR)</label><input type="number" id="exp-amt-' + esc(i.id) + '" value="' + i.amount + '" /></div>' +
+              '<div class="form-group" style="margin-bottom:0;"><label>Bike / Category</label><select id="exp-bike-' + esc(i.id) + '">' + bikeOpts + '</select></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;">' +
+              '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveInlineExpense(\'' + esc(i.id) + '\')">Save Changes</button>' +
+              '<button type="button" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--danger);border:1px solid rgba(239,68,68,0.35);" onclick="deleteExpense(\'' + esc(i.id) + '\')">Delete</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join("");
           '<div style="font-weight:700;white-space:nowrap;color:' + (isInc ? 'var(--success)' : 'var(--danger)') + ';">' +
           (isInc ? '+ ' : '- ') + 'MVR ' + i.amount.toLocaleString() + '</div></div>';
       }).join("");
@@ -1016,7 +1041,60 @@
       document.getElementById("eAmount").value = "";
       document.getElementById("expenseModal").classList.add("open");
     }
-    function addExpense() {
+        function addExpense() {
+      var title = document.getElementById("eTitle").value.trim();
+      var amount = Number(document.getElementById("eAmount").value);
+      var sel = document.getElementById("eBike");
+      var bikeId = sel ? sel.value : "GENERAL";
+      var bikePlate = (sel && sel.selectedIndex >= 0 && bikeId !== "GENERAL") ? (sel.options[sel.selectedIndex].getAttribute("data-plate") || "") : "";
+      var bikeLabel = (sel && sel.selectedIndex >= 0 && bikeId !== "GENERAL") ? sel.options[sel.selectedIndex].textContent : "General";
+      if (!title || !amount) { alert("Enter description and amount."); return; }
+      closeModal("expenseModal");
+      db.collection("expenses").add({
+        title: title,
+        amount: amount,
+        bikeId: bikeId,
+        plate: bikePlate,
+        bikeLabel: bikeLabel,
+        date: new Date().toISOString()
+      });
+    }
+
+          function toggleExpenseEdit(expId) {
+      var box = document.getElementById("exp-edit-" + expId);
+      if (!box) return;
+      box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
+    }
+
+    function saveInlineExpense(expId) {
+      var title = document.getElementById("exp-title-" + expId).value.trim();
+      var amount = Number(document.getElementById("exp-amt-" + expId).value);
+      var sel = document.getElementById("exp-bike-" + expId);
+      var bikeId = sel ? sel.value : "GENERAL";
+      var bikePlate = (sel && sel.selectedIndex >= 0 && bikeId !== "GENERAL") ? (sel.options[sel.selectedIndex].getAttribute("data-plate") || "") : "";
+      var bikeLabel = (sel && sel.selectedIndex >= 0 && bikeId !== "GENERAL") ? sel.options[sel.selectedIndex].textContent : "General";
+      if (!title || !amount) {
+        alert("Enter description and amount.");
+        return;
+      }
+      db.collection("expenses").doc(expId).update({
+        title: title,
+        amount: amount,
+        bikeId: bikeId,
+        plate: bikePlate,
+        bikeLabel: bikeLabel
+      }).catch(function(err) {
+        alert("Update Error: " + err.message);
+      });
+    }
+
+    function deleteExpense(expId) {
+      if (!confirm("Delete this expense entry?")) return;
+      db.collection("expenses").doc(expId).delete().catch(function(err) {
+        alert("Delete Error: " + err.message);
+      });
+    }
+      
       var title = document.getElementById("eTitle").value.trim();
       var amount = Number(document.getElementById("eAmount").value);
       var sel = document.getElementById("eBike");
