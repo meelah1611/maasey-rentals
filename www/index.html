@@ -810,8 +810,8 @@
       return '<div class="card ' + (needsService ? "overdue" : "") + '">' +
         '<div class="card-top"><div><strong>' + esc(b.model) + ' — ' + esc(b.plate) + '</strong><div class="meta">Daily Rate: <b>MVR ' + b.dailyRate + '</b> • Odometer: <b>' + b.odometer + ' km</b></div></div>' +
         '<span class="badge ' + (b.status === "available" ? "badge-avail" : "badge-active") + '">' + esc(b.status) + '</span></div>' +
-        '<div class="meta" style="color:' + (needsService ? "#fca5a5" : "var(--muted)") + '">' + (needsService ? '⚠️ Service Due Soon (' + kmLeft + ' km remaining)' : 'Next service at ' + b.nextServiceOdo + ' km (' + kmLeft + ' km left)') + '</div>' +
-        '<div class="card-actions">'<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">✎ Edit Info</button>'
+             '<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">Reset Service</button><button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">✎ Edit Info</button></div></div>';
+
         <button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">✅ Reset Oil Service (+2000 km)</button></div></div>';
     }).join("");
   }
