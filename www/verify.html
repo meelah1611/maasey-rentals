@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaaSeY RenTals — Official Vehicle Verification</title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0b0d12; color: #f8fafc; padding: 18px; display: flex; justify-content: center; }
+    .wrap { width: 100%; max-width: 440px; }
+    .brand { text-align: center; padding: 16px 0 12px; border-bottom: 1px solid #262c3a; margin-bottom: 16px; }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 1px; color: #d4af37; }
+    .brand p { margin: 4px 0 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px; }
+    .card { background: #141821; border: 1px solid #262c3a; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .status-box { text-align: center; padding: 18px 14px; border-radius: 14px; margin-bottom: 14px; }
+    .status-rented { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); }
+    .status-unrented { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); }
+    .status-badge { display: inline-block; font-weight: 800; font-size: 15px; letter-spacing: 0.8px; padding: 6px 14px; border-radius: 999px; }
+    .status-rented .status-badge { background: #10b981; color: #052e16; }
+    .status-unrented .status-badge { background: #f59e0b; color: #271700; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #1f2533; font-size: 14px; }
+    .row:last-child { border-bottom: none; }
+    .lbl { color: #94a3b8; }
+    .val { font-weight: 600; text-align: right; color: #f8fafc; }
+    .sec-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #d4af37; font-weight: 700; margin: 0 0 10px; }
+    .call-btn { display: block; width: 100%; text-align: center; background: #d4af37; color: #0b0d12; font-weight: 800; text-decoration: none; padding: 13px; border-radius: 10px; margin-top: 10px; font-size: 14px; }
+    .footer { text-align: center; font-size: 11px; color: #64748b; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <h1>MAASEY RENTALS</h1>
+      <p>Official Fleet &amp; Rental Verification</p>
+    </div>
+
+    <div id="content">
+      <div class="card" style="text-align:center;color:#94a3b8;">Verifying live vehicle status...</div>
+    </div>
+
+    <div class="footer">Live digital verification pass · Hulhumalé, Maldives</div>
+  </div>
+
+  <script>
+    // PASTE YOUR EXACT firebaseConfig FROM www/index.html HERE:
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_STORAGE_BUCKET",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, function(c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const bikeId = params.get("bike");
+    const box = document.getElementById("content");
+
+    if (!bikeId) {
+      box.innerHTML = '<div class="card" style="color:#ef4444;text-align:center;">Invalid Vehicle QR Code.</div>';
+    } else {
+      Promise.all([
+        db.collection("bikes").doc(bikeId).get(),
+        db.collection("rentals").where("bikeId", "==", bikeId).get()
+      ]).then(function(res) {
+        var bikeDoc = res[0];
+        var rentalSnap = res[1];
+
+        if (!bikeDoc.exists) {
+          box.innerHTML = '<div class="card" style="color:#ef4444;text-align:center;">Vehicle record not found.</div>';
+          return;
+        }
+
+        var bike = bikeDoc.data();
+        var activeRental = null;
+        rentalSnap.forEach(function(d) {
+          var r = d.data();
+          r.id = d.id;
+          if (r.status === "active" || r.status === "rented" || !r.returnedAt) {
+            activeRental = r;
+          }
+        });
+
+        var html = "";
+        if (activeRental) {
+          html += '<div class="status-box status-rented">' +
+            '<div class="status-badge">✓ VEHICLE IS RENTED</div>' +
+            '<div style="font-size:13px;color:#cbd5e1;margin-top:8px;">Authorized Commercial Rental Active</div>' +
+          '</div>';
+
+          html += '<div class="card">' +
+            '<div class="sec-title">Rental Authorization</div>' +
+            '<div class="row"><span class="lbl">Authorized Renter</span><span class="val">' + esc(activeRental.customerName || activeRental.renterName) + '</span></div>' +
+            '<div class="row"><span class="lbl">KYC / ID Status</span><span class="val" style="color:#10b981;">Verified on Company File</span></div>' +
+            '<div class="row"><span class="lbl">Rental Start</span><span class="val">' + (activeRental.startTime ? new Date(activeRental.startTime).toLocaleString() : "-") + '</span></div>' +
+            '<div class="row"><span class="lbl">Valid Until</span><span class="val" style="color:#10b981;">' + (activeRental.endTime ? new Date(activeRental.endTime).toLocaleString() : "-") + '</span></div>' +
+          '</div>';
+        } else {
+          html += '<div class="status-box status-unrented">' +
+            '<div class="status-badge">! NOT CURRENTLY RENTED</div>' +
+            '<div style="font-size:13px;color:#cbd5e1;margin-top:8px;">No active customer rental on this scooter. Authorized company staff only.</div>' +
+          '</div>';
+        }
+
+        html += '<div class="card">' +
+          '<div class="sec-title">Registered Company &amp; Vehicle Info</div>' +
+          '<div class="row"><span class="lbl">Company</span><span class="val">MaaSeY RenTals</span></div>' +
+          '<div class="row"><span class="lbl">Location</span><span class="val">Hulhumalé, Maldives</span></div>' +
+          '<div class="row"><span class="lbl">Bike Model</span><span class="val">' + esc(bike.model) + '</span></div>' +
+          '<div class="row"><span class="lbl">Plate Number</span><span class="val" style="color:#d4af37;">' + esc(bike.plate) + '</span></div>' +
+          '<a class="call-btn" href="tel:+9607000000">Call Fleet Manager to Verify</a>' +
+        '</div>';
+
+        box.innerHTML = html;
+      }).catch(function(err) {
+        box.innerHTML = '<div class="card" style="color:#ef4444;">Verification Error: ' + esc(err.message) + '</div>';
+      });
+    }
+  </script>
+</body>
+</html>
