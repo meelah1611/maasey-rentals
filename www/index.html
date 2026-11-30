@@ -926,23 +926,21 @@
             '<div style="font-weight:700;white-space:nowrap;color:var(--success);">+ MVR ' + i.amount.toFixed(2) + '</div></div>';
         }
 
-        return '<div class="card" style="padding:14px;">' +
-          '<div onclick="toggleExpenseEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
-            '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit</span></div></div>' +
-            '<div style="font-weight:700;white-space:nowrap;color:var(--danger);">- MVR ' + i.amount.toFixed(2) + '</div>' +
-          '</div>' +
-          '<div id="exp-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">' +
-            '<div class="form-group" style="margin-bottom:8px;"><label>Description</label><input type="text" id="exp-title-' + esc(i.id) + '" value="' + esc(i.rawTitle) + '" /></div>' +
-            '<div class="row-2" style="margin-bottom:10px;">' +
-              '<div class="form-group" style="margin-bottom:0;"><label>Amount (MVR)</label><input type="number" id="exp-amt-' + esc(i.id) + '" value="' + i.amount + '" /></div>' +
-              '<div class="form-group" style="margin-bottom:0;"><label>Bike / Category</label><select id="exp-bike-' + esc(i.id) + '">' + bikeOpts + '</select></div>' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;">' +
-              '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveInlineExpense(\'' + esc(i.id) + '\')">Save Changes</button>' +
-              '<button type="button" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--danger);border:1px solid rgba(239,68,68,0.35);" onclick="deleteExpense(\'' + esc(i.id) + '\')">Delete</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
+                var h = '<div class="card" style="padding:14px;">';
+        h += '<div onclick="toggleExpenseEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">';
+        h += '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit</span></div></div>';
+        h += '<div style="font-weight:700;white-space:nowrap;color:var(--danger);">- MVR ' + i.amount.toFixed(2) + '</div></div>';
+        h += '<div id="exp-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">';
+        h += '<div class="form-group" style="margin-bottom:8px;"><label>Description</label><input type="text" id="exp-title-' + esc(i.id) + '" value="' + esc(i.rawTitle) + '" /></div>';
+        h += '<div class="row-2" style="margin-bottom:10px;">';
+        h += '<div class="form-group" style="margin-bottom:0;"><label>Amount (MVR)</label><input type="number" id="exp-amt-' + esc(i.id) + '" value="' + i.amount + '" /></div>';
+        h += '<div class="form-group" style="margin-bottom:0;"><label>Bike</label><select id="exp-bike-' + esc(i.id) + '">' + bikeOpts + '</select></div></div>';
+        h += '<div style="display:flex;gap:8px;">';
+        h += '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveInlineExpense(\'' + esc(i.id) + '\')">Save</button>';
+        h += '<button type="button" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--danger);border:1px solid rgba(239,68,68,0.35);" onclick="deleteExpense(\'' + esc(i.id) + '\')">Delete</button>';
+        h += '</div></div></div>';
+        return h;
+
       }).join("");
     }
 
@@ -1086,12 +1084,13 @@
       });
     }
 
-    function deleteExpense(expId) {
+        function deleteExpense(expId) {
       if (!confirm("Delete this expense entry?")) return;
       db.collection("expenses").doc(expId).delete().catch(function(err) {
         alert("Delete Error: " + err.message);
       });
     }
+
       
       var title = document.getElementById("eTitle").value.trim();
       var amount = Number(document.getElementById("eAmount").value);
