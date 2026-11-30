@@ -944,10 +944,8 @@
           '</div>' +
         '</div>';
       }).join("");
-          '<div style="font-weight:700;white-space:nowrap;color:' + (isInc ? 'var(--success)' : 'var(--danger)') + ';">' +
-          (isInc ? '+ ' : '- ') + 'MVR ' + i.amount.toLocaleString() + '</div></div>';
-      }).join("");
     }
+
 
   function switchTab(tab, btn) {
     document.querySelectorAll(".section").forEach(function(s) { s.classList.remove("active"); });
