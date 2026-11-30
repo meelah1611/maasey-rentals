@@ -456,21 +456,24 @@
 </div>
 
 <!-- Add Bike Modal -->
+<!-- Add / Edit Bike Modal -->
 <div class="modal-backdrop" id="bikeModal">
   <div class="modal">
-    <div class="modal-head"><h3>Add Motorbike</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('bikeModal')">Close</button></div>
-    <div class="form-group"><label>Model Name</label><input type="text" id="bModel" value="Honda Air Blade 2026" /></div>
+    <div class="modal-head"><h3 id="bikeModalTitle">Add Motorbike</h3><button type="button" class="btn" onclick="closeModal('bikeModal')">✕</button></div>
+    <input type="hidden" id="bEditId" />
+    <div class="form-group"><label>Model Name</label><input type="text" id="bModel" placeholder="e.g. 2026 Honda Air Blade 125cc" /></div>
     <div class="row-2">
-      <div class="form-group"><label>Registration / Plate</label><input type="text" id="bPlate" placeholder="A0B 1234" /></div>
-      <div class="form-group"><label>Daily Rate (MVR)</label><input type="number" id="bRate" value="250" /></div>
+      <div class="form-group"><label>Registration Plate</label><input type="text" id="bPlate" placeholder="e.g. A1B-2345" /></div>
+      <div class="form-group"><label>Daily Rate (MVR)</label><input type="number" id="bRate" placeholder="250" /></div>
     </div>
     <div class="row-2">
-      <div class="form-group"><label>Current Odometer (km)</label><input type="number" id="bOdo" value="0" /></div>
-      <div class="form-group"><label>Next Service Due (km)</label><input type="number" id="bNextService" value="2000" /></div>
+      <div class="form-group"><label>Current Odometer (km)</label><input type="number" id="bOdo" placeholder="1200" /></div>
+      <div class="form-group"><label>Next Service (km)</label><input type="number" id="bService" placeholder="3000" /></div>
     </div>
-    <button type="button" class="btn btn-primary btn-block" onclick="addBike()">Save Bike to Fleet</button>
+    <button type="button" class="btn btn-primary btn-block" id="bikeSaveBtn" onclick="saveBike()">Save Motorbike</button>
   </div>
 </div>
+
 <!-- Expense Modal -->
 <div class="modal-backdrop" id="expenseModal">
   <div class="modal">
@@ -808,7 +811,8 @@
         '<div class="card-top"><div><strong>' + esc(b.model) + ' — ' + esc(b.plate) + '</strong><div class="meta">Daily Rate: <b>MVR ' + b.dailyRate + '</b> • Odometer: <b>' + b.odometer + ' km</b></div></div>' +
         '<span class="badge ' + (b.status === "available" ? "badge-avail" : "badge-active") + '">' + esc(b.status) + '</span></div>' +
         '<div class="meta" style="color:' + (needsService ? "#fca5a5" : "var(--muted)") + '">' + (needsService ? '⚠️ Service Due Soon (' + kmLeft + ' km remaining)' : 'Next service at ' + b.nextServiceOdo + ' km (' + kmLeft + ' km left)') + '</div>' +
-        '<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">✅ Reset Oil Service (+2000 km)</button></div></div>';
+        '<div class="card-actions">'<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">✎ Edit Info</button>'
+        <button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">✅ Reset Oil Service (+2000 km)</button></div></div>';
     }).join("");
   }
 
@@ -1072,17 +1076,65 @@
   }
 
   function openBikeModal() { document.getElementById("bikeModal").classList.add("open"); }
-  function addBike() {
-    var model = document.getElementById("bModel").value.trim();
-    var plate = document.getElementById("bPlate").value.trim().toUpperCase();
-    if (!model || !plate) { alert("Enter model and plate number."); return; }
-    closeModal("bikeModal");
-    db.collection("bikes").add({
-      model: model, plate: plate, dailyRate: Number(document.getElementById("bRate").value || 250),
-      odometer: Number(document.getElementById("bOdo").value || 0),
-      nextServiceOdo: Number(document.getElementById("bNextService").value || 2000), status: "available"
-    });
-  }
+      function openBikeModal(bikeId) {
+      var editEl = document.getElementById("bEditId");
+      var titleEl = document.getElementById("bikeModalTitle");
+      var btnEl = document.getElementById("bikeSaveBtn");
+      if (bikeId) {
+        var b = state.bikes.find(function(x) { return x.id === bikeId; });
+        if (!b) return;
+        if (editEl) editEl.value = b.id;
+        if (titleEl) titleEl.textContent = "Edit Motorbike Info";
+        if (btnEl) btnEl.textContent = "Update Motorbike";
+        document.getElementById("bModel").value = b.model || "";
+        document.getElementById("bPlate").value = b.plate || "";
+        document.getElementById("bRate").value = b.dailyRate || "";
+        document.getElementById("bOdo").value = b.odometer || "";
+        document.getElementById("bService").value = b.nextServiceOdo || "";
+      } else {
+        if (editEl) editEl.value = "";
+        if (titleEl) titleEl.textContent = "Add Motorbike";
+        if (btnEl) btnEl.textContent = "Save Motorbike";
+        document.getElementById("bModel").value = "";
+        document.getElementById("bPlate").value = "";
+        document.getElementById("bRate").value = "";
+        document.getElementById("bOdo").value = "";
+        document.getElementById("bService").value = "";
+      }
+      document.getElementById("bikeModal").classList.add("open");
+    }
+
+    function saveBike() {
+      var editId = document.getElementById("bEditId") ? document.getElementById("bEditId").value.trim() : "";
+      var model = document.getElementById("bModel").value.trim();
+      var plate = document.getElementById("bPlate").value.trim().toUpperCase();
+      var dailyRate = Number(document.getElementById("bRate").value);
+      var odometer = Number(document.getElementById("bOdo").value || 0);
+      var nextServiceOdo = Number(document.getElementById("bService").value || 0);
+      if (!model || !plate || !dailyRate) {
+        alert("Enter model name, plate number, and daily rate.");
+        return;
+      }
+      closeModal("bikeModal");
+      var payload = {
+        model: model,
+        plate: plate,
+        dailyRate: dailyRate,
+        odometer: odometer,
+        nextServiceOdo: nextServiceOdo
+      };
+      if (editId) {
+        db.collection("bikes").doc(editId).update(payload).catch(function(err) {
+          alert("Bike Update Error: " + err.message);
+        });
+      } else {
+        payload.status = "available";
+        db.collection("bikes").add(payload).catch(function(err) {
+          alert("Bike Save Error: " + err.message);
+        });
+      }
+    }
+
 
   function logService(bikeId) {
     var bike = state.bikes.find(function(b) { return b.id === bikeId; });
