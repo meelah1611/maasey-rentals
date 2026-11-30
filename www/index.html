@@ -236,7 +236,8 @@
     <div class="section-header">
       <div class="section-title">Income & Expenses</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
-    </div>
+    </div>    <div id="ledgerFilterBar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;"></div>
+    
     <div id="ledgerList"></div>
   </div>
 
@@ -314,20 +315,23 @@
     <button type="button" class="btn btn-primary btn-block" onclick="addBike()">Save Bike to Fleet</button>
   </div>
 </div>
-
 <!-- Expense Modal -->
 <div class="modal-backdrop" id="expenseModal">
   <div class="modal">
-    <div class="modal-head"><h3>Log Business Expense</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('expenseModal')">Close</button></div>
-    <div class="form-group"><label>Description</label><input type="text" id="eTitle" placeholder="Engine oil & filter change" /></div>
+    <div class="modal-head"><h3>Log Business Expense</h3><button type="button" class="btn" onclick="closeModal('expenseModal')">✕</button></div>
+    <div class="form-group"><label>Description</label><input type="text" id="eTitle" placeholder="e.g. Engine oil change / Tyre" /></div>
     <div class="row-2">
       <div class="form-group"><label>Amount (MVR)</label><input type="number" id="eAmount" placeholder="350" /></div>
-      <div class="form-group"><label>Bike Plate (Optional)</label><input type="text" id="ePlate" placeholder="A0B 1234" /></div>
+      <div class="form-group"><label>Select Bike</label>
+        <select id="eBike">
+          <option value="GENERAL">General Expense</option>
+        </select>
+      </div>
     </div>
     <button type="button" class="btn btn-primary btn-block" onclick="addExpense()">Save Expense</button>
   </div>
 </div>
-
+  
 <!-- Return / Check-in Modal -->
 <div class="modal-backdrop" id="checkinModal">
   <div class="modal">
@@ -575,19 +579,83 @@
     }).join("");
   }
 
-  function renderLedger() {
-    var container = document.getElementById("ledgerList");
-    var items = []
-      .concat(state.rentals.map(function(r) { return { date: r.startTime, title: "Rental: " + r.bikePlate + " (" + r.custName + ")" + (r.extensionCount ? " [Extended]" : ""), amount: Number(r.baseFee || 0) + Number(r.lateFee || 0), type: "in" }; }))
-      .concat(state.expenses.map(function(e) { return { date: e.createdAt, title: "Expense: " + e.title + (e.plate ? " (" + e.plate + ")" : ""), amount: Number(e.amount || 0), type: "out" }; }))
-      .sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
-    if (!items.length) { container.innerHTML = '<div class="empty">No financial transactions yet.</div>'; return; }
-    container.innerHTML = items.map(function(i) {
-      return '<div class="card" style="padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">' +
-        '<div><div style="font-size:14px; font-weight:600;">' + esc(i.title) + '</div><div class="meta" style="margin-top:2px;">' + new Date(i.date).toLocaleDateString() + '</div></div>' +
-        '<div style="font-weight:700; color:' + (i.type === "in" ? "var(--success)" : "var(--danger)") + ';">' + (i.type === "in" ? "+" : "-") + ' MVR ' + i.amount + '</div></div>';
-    }).join("");
-  }
+        window.selectedLedgerFilter = window.selectedLedgerFilter || "ALL";
+    function setLedgerFilter(filterId) {
+      window.selectedLedgerFilter = filterId;
+      renderLedger();
+    }
+    function renderLedger() {
+      var bar = document.getElementById("ledgerFilterBar");
+      var container = document.getElementById("ledgerList");
+      if (!container) return;
+
+      if (bar) {
+        var filters = [
+          { id: "ALL", label: "All Ledger" },
+          { id: "GENERAL", label: "General" }
+        ];
+        state.bikes.forEach(function(b) {
+          filters.push({ id: b.id, label: esc(b.model) + " (" + esc(b.plate) + ")" });
+        });
+        bar.innerHTML = filters.map(function(f) {
+          var active = (window.selectedLedgerFilter === f.id);
+          return '<button type="button" onclick="setLedgerFilter(\'' + f.id + '\')" style="white-space:nowrap;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ' +
+            (active ? 'var(--gold)' : '#2b3242') + ';background:' + (active ? 'var(--gold-dim)' : 'var(--card)') +
+            ';color:' + (active ? 'var(--gold)' : 'var(--muted)') + ';">' + f.label + '</button>';
+        }).join("");
+      }
+
+      var fId = window.selectedLedgerFilter;
+      var items = [];
+      if (fId === "ALL") {
+        items = items.concat(state.rentals.map(function(r) {
+          return {
+            type: "income",
+            title: "Rental: " + esc(r.bikeModel) + " (" + esc(r.bikePlate) + ") — " + esc(r.custName),
+            amount: Number(r.baseFee || 0) + Number(r.lateFee || 0),
+            date: r.startTime
+          };
+        }));
+      }
+      items = items.concat(state.expenses.filter(function(e) {
+        if (fId === "ALL") return true;
+        if (fId === "GENERAL") return (!e.bikeId || e.bikeId === "GENERAL");
+        if (e.bikeId === fId) return true;
+        var bikeObj = state.bikes.find(function(b) { return b.id === fId; });
+        return bikeObj && e.plate && e.plate === bikeObj.plate;
+      }).map(function(e) {
+        var tag = e.bikeLabel || (e.plate ? "Plate: " + esc(e.plate) : "General Expense");
+        return {
+          type: "expense",
+          title: esc(e.title) + ' <span style="color:var(--gold);font-size:11px;">[' + tag + ']</span>',
+          amount: Number(e.amount || 0),
+          date: e.date || new Date().toISOString()
+        };
+      })).sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+
+      var expTotal = items.filter(function(i) { return i.type === "expense"; })
+        .reduce(function(sum, i) { return sum + i.amount; }, 0);
+
+      var summaryHtml = (fId !== "ALL")
+        ? '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:var(--card-alt);border:1px solid rgba(234,179,8,0.3);font-size:12px;">' +
+          '<span style="color:var(--muted);">Total Expenses (Selected)</span>' +
+          '<strong style="color:var(--danger);font-size:14px;">- MVR ' + expTotal.toLocaleString() + '</strong></div>'
+        : '';
+
+      if (!items.length) {
+        container.innerHTML = summaryHtml + '<div class="empty">No entries recorded for this selection.</div>';
+        return;
+      }
+
+      container.innerHTML = summaryHtml + items.map(function(i) {
+        var isInc = (i.type === "income");
+        return '<div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+          '<div><div style="font-size:13px;font-weight:600;">' + i.title + '</div>' +
+          '<div class="meta">' + new Date(i.date).toLocaleDateString() + '</div></div>' +
+          '<div style="font-weight:700;white-space:nowrap;color:' + (isInc ? 'var(--success)' : 'var(--danger)') + ';">' +
+          (isInc ? '+ ' : '- ') + 'MVR ' + i.amount.toLocaleString() + '</div></div>';
+      }).join("");
+    }
 
   function switchTab(tab, btn) {
     document.querySelectorAll(".section").forEach(function(s) { s.classList.remove("active"); });
@@ -669,22 +737,47 @@
     recalcExtensionFee();
   }
 
-  function recalcExtensionFee() {
-    var id = document.getElementById("extRentalId").value;
-    var r = state.rentals.find(function(x) { return x.id === id; });
-    if (!r) return;
-    var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
-    var dailyRate = bike ? Number(bike.dailyRate || 250) : 250;
-    var hourlyRate = Number(state.settings.lateRatePerHour) || 50;
+      function openExpenseModal() {
+      var sel = document.getElementById("eBike");
+      if (sel) {
+        sel.innerHTML = '<option value="GENERAL">General Business Expense</option>' +
+          state.bikes.map(function(b) {
+            return '<option value="' + esc(b.id) + '" data-plate="' + esc(b.plate) + '">' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
+          }).join("");
+      }
+      document.getElementById("eTitle").value = "";
+      document.getElementById("eAmount").value = "";
+      document.getElementById("expenseModal").classList.add("open");
+    }
+    function addExpense() {
+      var title = document.getElementById("eTitle").value.trim();
+      var amount = Number(document.getElementById("eAmount").value);
+      var sel = document.getElementById("eBike");
+      var bikeId = sel ? sel.value : "GENERAL";
+      var bikePlate = (sel && sel.selectedIndex > 0) ? (sel.options[sel.selectedIndex].getAttribute("data-plate") || "") : "";
+      var bikeLabel = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : "General Business Expense";
+      if (!title || !amount) { alert("Enter description and amount"); return; }
+      closeModal("expenseModal");
+      db.collection("expenses").add({
+        title: title,
+        amount: amount,
+        bikeId: bikeId,
+        plate: bikePlate,
+        bikeLabel: bikeLabel,
+        date: new Date().toISOString()
+      });
+    }
+    function openCheckinModal(rentalId) {
+      var r = state.rentals.find(function(x) { return x.id === rentalId; });
+      var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
+      var late = calculateLateFee(r);
+      document.getElementById("cRentalId").value = rentalId;
+      document.getElementById("cLateFee").value = late;
+      document.getElementById("cOdo").value = bike ? bike.odometer : 0;
+      document.getElementById("checkinSummary").innerHTML = '<strong>' + esc(r.bikeModel) + '</strong> (' + esc(r.bikePlate) + ')<br><span class="meta">Customer: ' + esc(r.custName) + '</span>';
+      document.getElementById("checkinModal").classList.add("open");
+    }
 
-    var oldEnd = new Date(r.expectedReturn);
-    var newEnd = new Date(document.getElementById("extNewEnd").value);
-    var diffHours = Math.max(0, (newEnd - oldEnd) / 3600000);
-    var fullDays = Math.floor(diffHours / 24);
-    var remHours = Math.ceil(diffHours % 24);
-    var suggestedFee = (fullDays * dailyRate) + Math.min(remHours * hourlyRate, dailyRate);
-    document.getElementById("extExtraFee").value = suggestedFee;
-  }
 
   function saveRentalExtension() {
     var id = document.getElementById("extRentalId").value;
