@@ -368,6 +368,33 @@
       <div id="ovGoalSub" style="font-size:11px;color:#94a3b8;">0% saved · MVR 0.00 of MVR 0.00</div>
     </div>
   </div>
+  <!-- Total & Next-Month Prorated Overview -->
+<div class="card" id="proratedSummaryCard" style="border:1px solid rgba(212,175,55,0.45);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <strong style="color:#d4af37;font-size:13px;letter-spacing:0.6px;text-transform:uppercase;">Overall &amp; Next-Month Forecast</strong>
+    <span id="nextMonthLabel" class="badge badge-gold" style="font-size:11px;">Next Month</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    <div style="background:#0b0d12;border:1px solid #262c3a;border-radius:10px;padding:10px;">
+      <div style="font-size:11px;color:#94a3b8;">Total Income (All-Time)</div>
+      <div id="kpiAllIncome" style="font-size:16px;font-weight:800;color:#f8fafc;margin-top:2px;">0 MVR</div>
+    </div>
+    <div style="background:#0b0d12;border:1px solid #262c3a;border-radius:10px;padding:10px;">
+      <div style="font-size:11px;color:#94a3b8;">Total Net Profit (All-Time)</div>
+      <div id="kpiAllProfit" style="font-size:16px;font-weight:800;color:#10b981;margin-top:2px;">0 MVR</div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid #262c3a;padding-top:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:12px;font-weight:700;color:#f8fafc;">Following Month Rentals (From 1st)</span>
+      <span id="kpiNextMonthIncome" style="font-size:13px;font-weight:800;color:#d4af37;">0 MVR</span>
+    </div>
+    <div id="nextMonthList" style="font-size:12px;color:#94a3b8;">No rentals extending into next month.</div>
+  </div>
+</div>
+  
 <div style="display:none;"><span id="statActive"></span><span id="statOverdue"></span><span id="statProfit"></span><span id="statAlerts"></span></div>
 
 
@@ -733,7 +760,83 @@ window.onerror = function(msg, url, line) {
       localStorage.setItem("maasey_target", Number(newTarget) || 0);
       renderExecutiveOverview();
     }
+    function getProratedAmount(r, winStart, winEnd) {
+      var s = r.startTime ? new Date(r.startTime).getTime() : 0;
+      var e = r.endTime ? new Date(r.endTime).getTime() : 0;
+      var totalAmt = Number(r.totalAmount || r.amount || r.fee || 0) + Number(r.lateFee || 0);
+      if (!s || !e || e <= s || totalAmt <= 0) return 0;
 
+      var overlapStart = Math.max(s, winStart);
+      var overlapEnd = Math.min(e, winEnd);
+      if (overlapEnd <= overlapStart) return 0;
+
+      var ratio = (overlapEnd - overlapStart) / (e - s);
+      return Math.round(totalAmt * ratio);
+    }
+
+    function renderProratedOverview() {
+      var allIncome = state.rentals.reduce(function(sum, r) {
+        return sum + Number(r.totalAmount || r.amount || r.fee || 0) + Number(r.lateFee || 0);
+      }, 0);
+      var allExpense = state.expenses.reduce(function(sum, x) {
+        return sum + Number(x.amount || 0);
+      }, 0);
+      var allProfit = allIncome - allExpense;
+
+      var elInc = document.getElementById("kpiAllIncome");
+      var elProf = document.getElementById("kpiAllProfit");
+      if (elInc) elInc.textContent = allIncome.toLocaleString() + " MVR";
+      if (elProf) {
+        elProf.textContent = allProfit.toLocaleString() + " MVR";
+        elProf.style.color = allProfit >= 0 ? "#10b981" : "#ef4444";
+      }
+
+      var now = new Date();
+      var nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1, 0, 0, 0, 0);
+      var monthAfterStart = new Date(now.getFullYear(), now.getMonth() + 2, 1, 0, 0, 0, 0);
+      var nextMonthName = nextMonthStart.toLocaleString("en-US", { month: "short", year: "numeric" });
+
+      var lbl = document.getElementById("nextMonthLabel");
+      if (lbl) lbl.textContent = nextMonthName;
+      renderProratedOverview();
+      
+      var nextTotal = 0;
+      var items = [];
+
+      state.rentals.forEach(function(r) {
+        var share = getProratedAmount(r, nextMonthStart.getTime(), monthAfterStart.getTime());
+        if (share > 0) {
+          nextTotal += share;
+          var endDt = new Date(r.endTime);
+          var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
+          var bikeTitle = bike ? (bike.model + " (" + bike.plate + ")") : (r.bikeLabel || "Scooter");
+          var startLabel = new Date(r.startTime) < nextMonthStart
+            ? ("1 " + nextMonthStart.toLocaleString("en-US", { month: "short" }))
+            : new Date(r.startTime).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+          var endLabel = endDt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+          items.push(
+            '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #1f2533;">' +
+              '<div>' +
+                '<div style="color:#f8fafc;font-weight:600;">' + esc(r.customerName || r.renterName || "Renter") + ' · <span style="color:#d4af37;">' + esc(bikeTitle) + '</span></div>' +
+                '<div style="font-size:11px;color:#94a3b8;">Counted: ' + startLabel + ' → ' + endLabel + '</div>' +
+              '</div>' +
+              '<div style="font-weight:700;color:#10b981;">' + share.toLocaleString() + ' MVR</div>' +
+            '</div>'
+          );
+        }
+      });
+
+      var elNextTot = document.getElementById("kpiNextMonthIncome");
+      var elNextList = document.getElementById("nextMonthList");
+      if (elNextTot) elNextTot.textContent = nextTotal.toLocaleString() + " MVR";
+      if (elNextList) {
+        elNextList.innerHTML = items.length
+          ? items.join("")
+          : '<div style="padding:6px 0;color:#64748b;">No rentals extending into ' + nextMonthName + ' yet.</div>';
+      }
+    }
+  
     function renderExecutiveOverview() {
       var dateEl = document.getElementById("liveTodayDate");
       if (dateEl) {
