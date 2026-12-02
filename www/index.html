@@ -503,6 +503,7 @@
 
 <!-- Expense Modal -->
 <div class="modal-backdrop" id="expenseModal">
+        
   <div class="modal">
     <div class="modal-head"><h3>Log Business Expense</h3><button type="button" class="btn" onclick="closeModal('expenseModal')">✕</button></div>
     <div class="form-group"><label>Description</label><input type="text" id="eTitle" placeholder="e.g. Engine oil change / Tyre" /></div>
@@ -514,7 +515,9 @@
         </select>
       </div>
     </div>
+      <div class="form-group"><label>Expense Date</label><input type="date" id="eDate" /></div>
     <button type="button" class="btn btn-primary btn-block" onclick="addExpense()">Save Expense</button>
+
   </div>
 </div>
   
@@ -1014,16 +1017,23 @@ function openBikeQR(bikeId) {
 
       var fId = window.selectedLedgerFilter;
       var items = [];
-      if (fId === "ALL") {
-        items = items.concat(state.rentals.map(function(r) {
-          return {
-            type: "income",
-            title: "Rental: " + esc(r.bikeModel) + " (" + esc(r.bikePlate) + ") — " + esc(r.custName),
-            amount: Number(r.baseFee || 0) + Number(r.lateFee || 0),
-            date: r.startTime
-          };
-        }));
-      }
+              if (fId === "ALL") {
+          items = items.concat(state.rentals.map(function(r) {
+            return {
+              id: r.id,
+              type: "income",
+              title: "Rental: " + esc(r.bikeModel) + " (" + esc(r.custName || r.customerName || "Renter") + ")",
+              custName: r.custName || r.customerName || "",
+              baseFee: Number(r.baseFee || 0),
+              lateFee: Number(r.lateFee || 0),
+              startTime: r.startTime || "",
+              expectedReturn: r.expectedReturn || r.endTime || "",
+              amount: Number(r.baseFee || 0) + Number(r.lateFee || 0),
+              date: r.startTime
+            };
+          }));
+        }
+
       items = items.concat(state.expenses.filter(function(e) {
         if (fId === "ALL") return true;
         if (fId === "GENERAL") return (!e.bikeId || e.bikeId === "GENERAL");
@@ -1060,11 +1070,28 @@ function openBikeQR(bikeId) {
             return '<option value="' + esc(b.id) + '" data-plate="' + esc(b.plate) + '"' + (i.bikeId === b.id ? ' selected' : '') + '>' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
           }).join("");
 
-        if (isInc) {
-          return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;">' +
-            '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + '</div></div>' +
-            '<div style="font-weight:700;white-space:nowrap;color:var(--success);">+ MVR ' + i.amount.toFixed(2) + '</div></div>';
+                if (isInc) {
+          var sVal = i.startTime ? toLocalInput(new Date(i.startTime)) : "";
+          var eVal = i.expectedReturn ? toLocalInput(new Date(i.expectedReturn)) : "";
+          var rh = '<div class="card" style="padding:14px;">';
+          rh += '<div onclick="toggleRentalEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">';
+          rh += '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit</span></div></div>';
+          rh += '<div style="font-weight:700;white-space:nowrap;color:var(--success);">+ MVR ' + i.amount.toFixed(2) + '</div></div>';
+          rh += '<div id="rent-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">';
+          rh += '<div class="form-group" style="margin-bottom:8px;"><label>Customer Name</label><input type="text" id="rent-cust-' + esc(i.id) + '" value="' + esc(i.custName) + '" /></div>';
+          rh += '<div class="row-2" style="margin-bottom:8px;">';
+          rh += '<div class="form-group" style="margin-bottom:0;"><label>Base Fee (MVR)</label><input type="number" id="rent-fee-' + esc(i.id) + '" value="' + i.baseFee + '" /></div>';
+          rh += '<div class="form-group" style="margin-bottom:0;"><label>Late Fee (MVR)</label><input type="number" id="rent-late-' + esc(i.id) + '" value="' + i.lateFee + '" /></div></div>';
+          rh += '<div class="row-2" style="margin-bottom:10px;">';
+          rh += '<div class="form-group" style="margin-bottom:0;"><label>Start Date/Time</label><input type="datetime-local" id="rent-start-' + esc(i.id) + '" value="' + esc(sVal) + '" /></div>';
+          rh += '<div class="form-group" style="margin-bottom:0;"><label>Return Date/Time</label><input type="datetime-local" id="rent-end-' + esc(i.id) + '" value="' + esc(eVal) + '" /></div></div>';
+          rh += '<div style="display:flex;gap:8px;">';
+          rh += '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveInlineRental(\'' + esc(i.id) + '\')">Save</button>';
+          rh += '<button type="button" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--danger);border:1px solid rgba(239,68,68,0.35);" onclick="deleteRental(\'' + esc(i.id) + '\')">Delete</button>';
+          rh += '</div></div></div>';
+          return rh;
         }
+
 
                 var h = '<div class="card" style="padding:14px;">';
         h += '<div onclick="toggleExpenseEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">';
@@ -1083,7 +1110,48 @@ function openBikeQR(bikeId) {
 
       }).join("");
     }
+  function toggleRentalEdit(id) {
+    var box = document.getElementById("rent-edit-" + id);
+    if (box) box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
+  }
 
+  function saveInlineRental(id) {
+    var cust = document.getElementById("rent-cust-" + id).value.trim();
+    var fee = Number(document.getElementById("rent-fee-" + id).value || 0);
+    var late = Number(document.getElementById("rent-late-" + id).value || 0);
+    var sRaw = document.getElementById("rent-start-" + id).value;
+    var eRaw = document.getElementById("rent-end-" + id).value;
+    if (!cust) { alert("Customer name is required."); return; }
+    var updates = {
+      customerName: cust,
+      custName: cust,
+      baseFee: fee,
+      lateFee: late,
+      totalAmount: fee + late
+    };
+    if (sRaw) updates.startTime = new Date(sRaw).toISOString();
+    if (eRaw) {
+      var endIso = new Date(eRaw).toISOString();
+      updates.expectedReturn = endIso;
+      updates.endTime = endIso;
+    }
+    db.collection("rentals").doc(id).update(updates).catch(function(err) {
+      alert("Error updating rental: " + err.message);
+    });
+  }
+
+  function deleteRental(id) {
+    if (!confirm("Delete this rental record from the ledger?")) return;
+    var r = state.rentals.find(function(x) { return x.id === id; });
+    db.collection("rentals").doc(id).delete().then(function() {
+      if (r && r.status === "active" && r.bikeId) {
+        db.collection("bikes").doc(r.bikeId).update({ status: "available" });
+      }
+    }).catch(function(err) {
+      alert("Error deleting rental: " + err.message);
+    });
+  }
+  
 
   function switchTab(tab, btn) {
     document.querySelectorAll(".section").forEach(function(s) { s.classList.remove("active"); });
@@ -1175,6 +1243,8 @@ function openBikeQR(bikeId) {
       }
       document.getElementById("eTitle").value = "";
       document.getElementById("eAmount").value = "";
+                if (document.getElementById("eDate")) document.getElementById("eDate").value = new Date().toISOString().split("T")[0];
+        
       document.getElementById("expenseModal").classList.add("open");
     }
         function addExpense() {
@@ -1190,9 +1260,11 @@ function openBikeQR(bikeId) {
         title: title,
         amount: amount,
         bikeId: bikeId,
-        plate: bikePlate,
+                            plate: bikePlate,
+
         bikeLabel: bikeLabel,
-        date: new Date().toISOString()
+                  date: (document.getElementById("eDate") && document.getElementById("eDate").value) ? new Date(document.getElementById("eDate").value + "T12:00:00").toISOString() : new Date().toISOString()
+
       });
     }
 
