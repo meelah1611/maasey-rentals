@@ -917,21 +917,74 @@ window.onerror = function(msg, url, line) {
         '</div></div>';
     }).join("");
   }
-    function downloadTextFile(filename, mimeType, textContent) {
-    try {
-      var file = new File([textContent], filename, { type: mimeType });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: filename }).catch(function() {});
-        return;
+      function showExportBox(filename, textContent) {
+    var existing = document.getElementById("maaseyExportBox");
+    if (existing) existing.remove();
+
+    var wrap = document.createElement("div");
+    wrap.id = "maaseyExportBox";
+    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;";
+
+    var card = document.createElement("div");
+    card.style.cssText = "background:#141821;border:1px solid #eab308;border-radius:16px;padding:18px;width:100%;max-width:440px;color:#f8fafc;";
+
+    var title = document.createElement("div");
+    title.style.cssText = "font-weight:700;font-size:15px;color:#eab308;margin-bottom:8px;";
+    title.textContent = filename;
+
+    var ta = document.createElement("textarea");
+    ta.readOnly = true;
+    ta.value = textContent;
+    ta.style.cssText = "width:100%;height:190px;background:#0b0e14;color:#e2e8f0;border:1px solid #2b3242;border-radius:10px;padding:10px;font-family:monospace;font-size:11px;margin-bottom:12px;";
+
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;";
+
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn btn-primary btn-sm";
+    copyBtn.style.flex = "1";
+    copyBtn.textContent = "Copy All";
+    copyBtn.onclick = function() {
+      ta.select();
+      ta.setSelectionRange(0, 999999);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textContent).catch(function() { document.execCommand("copy"); });
+      } else {
+        document.execCommand("copy");
       }
-    } catch (e) {}
-    var dataUrl = "data:" + mimeType + ";charset=utf-8," + encodeURIComponent(textContent);
-    var a = document.createElement("a");
-    a.href = dataUrl;
-    a.setAttribute("download", filename);
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+      copyBtn.textContent = "Copied!";
+      setTimeout(function() { copyBtn.textContent = "Copy All"; }, 1800);
+    };
+
+    var shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "btn btn-secondary btn-sm";
+    shareBtn.style.flex = "1";
+    shareBtn.textContent = "Share";
+    shareBtn.onclick = function() {
+      if (navigator.share) {
+        navigator.share({ title: filename, text: textContent }).catch(function() {});
+      } else {
+        copyBtn.click();
+      }
+    };
+
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "btn btn-sm";
+    closeBtn.style.cssText = "background:#2b3242;color:#f8fafc;";
+    closeBtn.textContent = "Close";
+    closeBtn.onclick = function() { wrap.remove(); };
+
+    row.appendChild(copyBtn);
+    row.appendChild(shareBtn);
+    row.appendChild(closeBtn);
+    card.appendChild(title);
+    card.appendChild(ta);
+    card.appendChild(row);
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
   }
 
   function exportLedgerCSV() {
@@ -949,7 +1002,7 @@ window.onerror = function(msg, url, line) {
       return row.map(function(cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(",");
     }).join("\n");
     var fname = "maasey-ledger-" + new Date().toISOString().split("T")[0] + ".csv";
-    downloadTextFile(fname, "text/csv", csv);
+    showExportBox(fname, csv);
   }
 
   function exportFullBackupJSON() {
@@ -960,8 +1013,9 @@ window.onerror = function(msg, url, line) {
       expenses: state.expenses
     };
     var fname = "maasey-backup-" + new Date().toISOString().split("T")[0] + ".json";
-    downloadTextFile(fname, "application/json", JSON.stringify(payload, null, 2));
+    showExportBox(fname, JSON.stringify(payload, null, 2));
   }
+
 
   function populateRepeatRenters() {
     var wrap = document.getElementById("repeatRenterWrap");
