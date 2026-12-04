@@ -346,28 +346,27 @@
     </div>
 
     <div class="kpi-grid-2">
-      <div class="kpi-glass" onclick="editFundGoals()" style="cursor:pointer;">
-        <div class="kpi-lbl">Loan balance (est.) ✎</div>
-        <div class="kpi-val" id="ovLoanBal" style="color:#f5c84c;">MVR 0.00</div>
+          <div class="kpi-grid-2">
+        <div class="kpi-glass" onclick="openCapitalSavingsModal('capital')" style="cursor:pointer;">
+          <div class="kpi-lbl">Physical Capital (Assets)</div>
+          <div class="kpi-val" id="ovCapitalTotal" style="color:var(--gold);">MVR 0</div>
+          <div style="font-size:10px;color:#94a3b8;margin-top:2px;">Tap to manage goods & gear</div>
+        </div>
+        <div class="kpi-glass" onclick="openCapitalSavingsModal('savings')" style="cursor:pointer;">
+          <div class="kpi-lbl">Business Savings</div>
+          <div class="kpi-val" id="ovSavingsTotal" style="color:var(--success);">MVR 0</div>
+          <div style="font-size:10px;color:#94a3b8;margin-top:2px;">Deducted from available cash</div>
+        </div>
       </div>
-      <div class="kpi-glass" onclick="editFundGoals()" style="cursor:pointer;">
-        <div class="kpi-lbl">Expansion fund saved ✎</div>
-        <div class="kpi-val" id="ovFundSaved" style="color:#f5c84c;">MVR 0.00</div>
-      </div>
-    </div>
 
-    <div class="month-panel" onclick="editFundGoals()" style="margin-bottom:0;cursor:pointer;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:13px;font-weight:700;color:#fff;">Expansion goal</span>
-        <span id="ovGoalTarget" style="font-size:13px;font-weight:700;color:#f5c84c;">MVR 0.00</span>
+      <div class="month-panel" onclick="openCapitalSavingsModal('capital')" style="cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;font-weight:700;color:#fff;">Capital Goods & Savings Ledger</span>
+          <span style="font-size:11px;color:var(--gold);font-weight:700;">+ Add / Transfer</span>
+        </div>
+        <div id="ovCapSavSummary" style="font-size:11px;color:#94a3b8;margin-top:6px;">Tap to log bikes, helmets, tools or transfer funds to savings.</div>
       </div>
-      <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Third-bike savings target (tap to edit)</div>
-      <div class="goal-bar-wrap">
-        <div class="goal-bar-fill" id="ovGoalBar" style="width:0%;"></div>
-      </div>
-      <div id="ovGoalSub" style="font-size:11px;color:#94a3b8;">0% saved · MVR 0.00 of MVR 0.00</div>
-    </div>
-  </div>
+
   <!-- Total & Next-Month Prorated Overview -->
 <div class="card" id="proratedSummaryCard" style="border:1px solid rgba(212,175,55,0.45);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -887,24 +886,133 @@ window.onerror = function(msg, url, line) {
         return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
       }).reduce(function(s, e) { return s + Number(e.amount || 0); }, 0);
 
-      var loanBal = Number(localStorage.getItem("maasey_loan") || 180000);
-      var fundSaved = Number(localStorage.getItem("maasey_saved") || 0);
-      var goalTarget = Number(localStorage.getItem("maasey_target") || 85000);
-      var pct = goalTarget > 0 ? Math.min(100, Math.round((fundSaved / goalTarget) * 100)) : 0;
+          var capList = [];
+    try { capList = JSON.parse(localStorage.getItem("maasey_capital_items") || "[]"); } catch (e) {}
+    var capitalTotal = capList.reduce(function(sum, item) { return sum + Number(item.cost || 0); }, 0);
+    var savingsTotal = Number(localStorage.getItem("maasey_savings_total") || 0);
+    var availCash = netProfit - savingsTotal;
 
-      if (document.getElementById("ovTotalIncome")) document.getElementById("ovTotalIncome").textContent = fmtMvr(totalInc);
-      if (document.getElementById("ovTotalExpense")) document.getElementById("ovTotalExpense").textContent = fmtMvr(totalExp);
-      if (document.getElementById("ovNetProfit")) document.getElementById("ovNetProfit").textContent = fmtMvr(netProfit);
-      if (document.getElementById("ovAvailCash")) document.getElementById("ovAvailCash").textContent = fmtMvr(netProfit - fundSaved);
-      if (document.getElementById("ovMonthInc")) document.getElementById("ovMonthInc").textContent = fmtMvr(mInc);
-      if (document.getElementById("ovMonthExp")) document.getElementById("ovMonthExp").textContent = fmtMvr(mExp);
-      if (document.getElementById("ovMonthNet")) document.getElementById("ovMonthNet").textContent = fmtMvr(mInc - mExp);
-      if (document.getElementById("ovLoanBal")) document.getElementById("ovLoanBal").textContent = fmtMvr(loanBal);
-      if (document.getElementById("ovFundSaved")) document.getElementById("ovFundSaved").textContent = fmtMvr(fundSaved);
-      if (document.getElementById("ovGoalTarget")) document.getElementById("ovGoalTarget").textContent = fmtMvr(goalTarget);
-      if (document.getElementById("ovGoalBar")) document.getElementById("ovGoalBar").style.width = pct + "%";
-      if (document.getElementById("ovGoalSub")) document.getElementById("ovGoalSub").textContent = pct + "% saved · " + fmtMvr(fundSaved) + " of " + fmtMvr(goalTarget);
+    if (document.getElementById("ovTotalIncome")) document.getElementById("ovTotalIncome").textContent = "MVR " + totalInc.toFixed(0);
+    if (document.getElementById("ovTotalExpense")) document.getElementById("ovTotalExpense").textContent = "MVR " + totalExp.toFixed(0);
+    if (document.getElementById("ovNetProfit")) document.getElementById("ovNetProfit").textContent = "MVR " + netProfit.toFixed(0);
+    if (document.getElementById("ovAvailCash")) document.getElementById("ovAvailCash").textContent = "MVR " + availCash.toFixed(0);
+    if (document.getElementById("ovMonthInc")) document.getElementById("ovMonthInc").textContent = "MVR " + mInc.toFixed(0);
+    if (document.getElementById("ovMonthExp")) document.getElementById("ovMonthExp").textContent = "MVR " + mExp.toFixed(0);
+    if (document.getElementById("ovMonthNet")) document.getElementById("ovMonthNet").textContent = "MVR " + (mInc - mExp).toFixed(0);
+    if (document.getElementById("ovCapitalTotal")) document.getElementById("ovCapitalTotal").textContent = "MVR " + capitalTotal.toFixed(0);
+    if (document.getElementById("ovSavingsTotal")) document.getElementById("ovSavingsTotal").textContent = "MVR " + savingsTotal.toFixed(0);
+    if (document.getElementById("ovCapSavSummary")) {
+      document.getElementById("ovCapSavSummary").textContent = capList.length + " physical asset(s) logged (MVR " + capitalTotal.toFixed(0) + ") · MVR " + savingsTotal.toFixed(0) + " transferred to savings.";
     }
+  }
+
+  function openCapitalSavingsModal(defaultTab) {
+    var existing = document.getElementById("capSavModal");
+    if (existing) existing.remove();
+
+    var capList = [];
+    try { capList = JSON.parse(localStorage.getItem("maasey_capital_items") || "[]"); } catch (e) {}
+    var savingsTotal = Number(localStorage.getItem("maasey_savings_total") || 0);
+    var savHistory = [];
+    try { savHistory = JSON.parse(localStorage.getItem("maasey_savings_log") || "[]"); } catch (e) {}
+
+    var wrap = document.createElement("div");
+    wrap.id = "capSavModal";
+    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.86);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;";
+
+    var card = document.createElement("div");
+    card.style.cssText = "background:#141821;border:1px solid #eab308;border-radius:16px;padding:18px;width:100%;max-width:440px;color:#f8fafc;max-height:88vh;overflow-y:auto;";
+
+    var itemsHtml = capList.length ? capList.map(function(it, idx) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #2b3242;font-size:12px;">' +
+        '<div><b>' + esc(it.name) + '</b><div style="color:#94a3b8;font-size:11px;">' + esc(it.category || "Asset") + (it.date ? " · " + esc(it.date) : "") + '</div></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;"><b style="color:var(--gold);">MVR ' + Number(it.cost || 0).toFixed(0) + '</b>' +
+        '<button type="button" class="btn btn-sm" style="background:#3f1d24;color:#fda4af;padding:2px 7px;" onclick="removeCapitalItem(' + idx + ')">✕</button></div>' +
+      '</div>';
+    }).join("") : '<div style="color:#94a3b8;font-size:12px;padding:6px 0;">No physical goods added yet.</div>';
+
+    var savLogHtml = savHistory.length ? savHistory.slice().reverse().slice(0, 6).map(function(s) {
+      return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #2b3242;font-size:11px;">' +
+        '<span>' + esc(s.note || "Savings Transfer") + ' (' + esc(s.date || "") + ')</span>' +
+        '<b style="color:' + (s.amount >= 0 ? "var(--success)" : "var(--danger)") + ';">' + (s.amount >= 0 ? "+" : "") + 'MVR ' + Number(s.amount).toFixed(0) + '</b>' +
+      '</div>';
+    }).join("") : '<div style="color:#94a3b8;font-size:11px;padding:4px 0;">No savings transfers yet.</div>';
+
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+        '<strong style="color:var(--gold);font-size:15px;">Capital Goods & Savings</strong>' +
+        '<button type="button" class="btn btn-sm" style="background:#2b3242;color:#fff;" onclick="document.getElementById(\'capSavModal\').remove()">Close</button>' +
+      '</div>' +
+
+      '<div style="background:#0b0e14;border:1px solid #2b3242;border-radius:12px;padding:12px;margin-bottom:12px;">' +
+        '<div style="font-weight:700;font-size:13px;color:var(--gold);margin-bottom:8px;">1. Add Physical Capital (Bikes, Helmets, Gear)</div>' +
+        '<div class="form-group" style="margin-bottom:6px;"><input type="text" id="capItemName" placeholder="Item name (e.g., Honda Air Blade, 2x Helmets)" /></div>' +
+        '<div class="row-2" style="margin-bottom:8px;">' +
+          '<div class="form-group" style="margin:0;"><input type="number" id="capItemCost" placeholder="Cost (MVR)" /></div>' +
+          '<div class="form-group" style="margin:0;"><select id="capItemCat"><option value="Bike">Bike</option><option value="Helmet / Gear">Helmet / Gear</option><option value="Tools / Parts">Tools / Parts</option><option value="Other Asset">Other Asset</option></select></div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="addCapitalItem()">+ Add to Physical Capital</button>' +
+        '<div style="margin-top:10px;max-height:130px;overflow-y:auto;">' + itemsHtml + '</div>' +
+      '</div>' +
+
+      '<div style="background:#0b0e14;border:1px solid #2b3242;border-radius:12px;padding:12px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<span style="font-weight:700;font-size:13px;color:var(--success);">2. Savings Transfer</span>' +
+          '<span style="font-size:12px;color:var(--success);font-weight:700;">Saved: MVR ' + savingsTotal.toFixed(0) + '</span>' +
+        '</div>' +
+        '<div class="row-2" style="margin-bottom:8px;">' +
+          '<div class="form-group" style="margin:0;"><input type="number" id="savTransferAmt" placeholder="Amount (MVR)" /></div>' +
+          '<div class="form-group" style="margin:0;"><input type="text" id="savTransferNote" placeholder="Note (e.g., Weekly save)" /></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="transferToSavings(1)">Transfer to Savings</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="transferToSavings(-1)">Withdraw to Cash</button>' +
+        '</div>' +
+        '<div style="margin-top:8px;">' + savLogHtml + '</div>' +
+      '</div>';
+
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+  }
+
+  function addCapitalItem() {
+    var name = ((document.getElementById("capItemName") || {}).value || "").trim();
+    var cost = Number((document.getElementById("capItemCost") || {}).value || 0);
+    var cat = (document.getElementById("capItemCat") || {}).value || "Asset";
+    if (!name || cost <= 0) { alert("Enter item name and cost."); return; }
+    var capList = [];
+    try { capList = JSON.parse(localStorage.getItem("maasey_capital_items") || "[]"); } catch (e) {}
+    capList.push({ name: name, cost: cost, category: cat, date: new Date().toISOString().split("T")[0] });
+    localStorage.setItem("maasey_capital_items", JSON.stringify(capList));
+    renderExecutiveOverview();
+    openCapitalSavingsModal("capital");
+  }
+
+  function removeCapitalItem(idx) {
+    var capList = [];
+    try { capList = JSON.parse(localStorage.getItem("maasey_capital_items") || "[]"); } catch (e) {}
+    capList.splice(idx, 1);
+    localStorage.setItem("maasey_capital_items", JSON.stringify(capList));
+    renderExecutiveOverview();
+    openCapitalSavingsModal("capital");
+  }
+
+  function transferToSavings(dir) {
+    var amt = Number((document.getElementById("savTransferAmt") || {}).value || 0);
+    var note = ((document.getElementById("savTransferNote") || {}).value || "").trim() || (dir > 0 ? "Transfer to Savings" : "Withdraw to Cash");
+    if (amt <= 0) { alert("Enter an amount."); return; }
+    var cur = Number(localStorage.getItem("maasey_savings_total") || 0);
+    var delta = dir * amt;
+    if (cur + delta < 0) { alert("Cannot withdraw more than current savings."); return; }
+    localStorage.setItem("maasey_savings_total", String(cur + delta));
+    var log = [];
+    try { log = JSON.parse(localStorage.getItem("maasey_savings_log") || "[]"); } catch (e) {}
+    log.push({ amount: delta, note: note, date: new Date().toISOString().split("T")[0] });
+    localStorage.setItem("maasey_savings_log", JSON.stringify(log));
+    renderExecutiveOverview();
+    openCapitalSavingsModal("savings");
+  }
+
     function toggleRentalsSubView(view) {
     var rList = document.getElementById("rentalsList");
     var cWrap = document.getElementById("customersCrmWrap");
@@ -1015,7 +1123,7 @@ window.onerror = function(msg, url, line) {
         '<span class="badge ' + badgeClass + '">' + badgeText + '</span></div>' +
         '<div class="meta">Due Back: <b>' + returnFmt + '</b><br/>Total Rent: <b>MVR ' + r.baseFee + '</b> • Deposit: <b>MVR ' + (r.deposit || 0) + '</b></div>' +
         (extCount > 0 ? '<div class="ext-tag">⏱️ Extended ' + extCount + 'x (+MVR ' + extTotal + ')' + (r.lastExtensionNote ? ' • ' + esc(r.lastExtensionNote) : '') + '</div>' : '') +
-        (late.isLate ? '<div class="fee-banner"><span>Late Fee (' + late.lateHours + 'h billed after ' + state.settings.graceMinutes + 'm grace)</span><span>+ MVR ' + late.fee + '</span></div>' : '') +
+        (late.isLate ? '<div class="fee-banner"><span>Late Fee (' + late.lateHours + 'h billed after ' + state.settings.graceMinutes + 'm grace)</span><span>+ MVR ' + late.fee + '</span></div>' : '') + 
         '<div class="card-actions">' +
         (isAct ? '<button type="button" class="btn btn-primary btn-sm" data-action="checkin" data-id="' + esc(r.id) + '">Return & Settle</button>' : '') +
         (isAct ? '<button type="button" class="btn btn-secondary btn-sm" data-action="extend" data-id="' + esc(r.id) + '">⏱️ Extend</button>' : '') +
@@ -1224,7 +1332,58 @@ function openBikeQR(bikeId) {
       var insColor = (insDays !== null && insDays <= 30) ? (insDays < 0 ? "var(--danger)" : "var(--gold)") : "#94a3b8";
       var annColor = (annDays !== null && annDays <= 30) ? (annDays < 0 ? "var(--danger)" : "var(--gold)") : "#94a3b8";
       var svcColor = needService ? (kmLeft <= 0 ? "var(--danger)" : "var(--gold)") : "#94a3b8";
+      var bikeIncome = state.rentals
+        .filter(function(r) { return r.bikeId === b.id; })
+        .reduce(function(s, r) { return s + Number(r.baseFee || 0) + Number(r.lateFee || 0); }, 0);
+      var bikeExp = state.expenses
+        .filter(function(e) { return e.bikeId === b.id || (b.plate && e.plate === b.plate); })
+        .reduce(function(s, e) { return s + Number(e.amount || 0); }, 0);
+      var bikeNet = bikeIncome - bikeExp;
 
+      var nowMs = Date.now();
+      var thirtyAgo = nowMs - (30 * 86400000);
+      var rentedDays30 = 0;
+      for (var dOff = 0; dOff < 30; dOff++) {
+        var dayStart = thirtyAgo + (dOff * 86400000);
+        var dayEnd = dayStart + 86400000;
+        var wasBooked = state.rentals.some(function(r) {
+          if (r.bikeId !== b.id || !r.startTime) return false;
+          var rs = new Date(r.startTime).getTime();
+          var re = r.expectedReturn ? new Date(r.expectedReturn).getTime() : nowMs;
+          return rs < dayEnd && re > dayStart;
+        });
+        if (wasBooked) rentedDays30++;
+      }
+      var utilPct = Math.round((rentedDays30 / 30) * 100);
+
+      var today0 = new Date();
+      today0.setHours(0, 0, 0, 0);
+      var dayCells = "";
+      for (var i = 0; i < 14; i++) {
+        var cStart = today0.getTime() + (i * 86400000);
+        var cEnd = cStart + 86400000;
+        var dtObj = new Date(cStart);
+        var booked = state.rentals.some(function(r) {
+          if (r.bikeId !== b.id || r.status === "completed" || !r.startTime) return false;
+          var rs = new Date(r.startTime).getTime();
+          var re = r.expectedReturn ? new Date(r.expectedReturn).getTime() : cEnd;
+          return rs < cEnd && re > cStart;
+        });
+        var bg = booked ? "#7f1d1d" : "#14532d";
+        var bd = booked ? "#ef4444" : "#22c55e";
+        dayCells += '<div title="' + dtObj.toDateString() + ': ' + (booked ? 'Booked' : 'Free') + '" style="flex:1;min-width:16px;text-align:center;background:' + bg + ';border:1px solid ' + bd + ';border-radius:4px;padding:3px 0;font-size:9px;color:#fff;">' + dtObj.getDate() + '</div>';
+      }
+
+      var analyticsHtml =
+        '<div style="display:flex;justify-content:space-between;background:#0b0e14;border:1px solid #2b3242;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:11px;">' +
+          '<span>30d Util: <b style="color:var(--gold);">' + utilPct + '%</b></span>' +
+          '<span>Net ROI: <b style="color:' + (bikeNet >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + (bikeNet >= 0 ? '+' : '') + 'MVR ' + bikeNet.toFixed(0) + '</b></span>' +
+        '</div>' +
+        '<div style="margin-top:6px;">' +
+          '<div style="font-size:10px;color:#94a3b8;margin-bottom:3px;">14-Day Availability (Green = Free · Red = Booked)</div>' +
+          '<div style="display:flex;gap:3px;">' + dayCells + '</div>' +
+        '</div>';
+  
       return '<div class="card ' + (isAlert ? "overdue" : "") + '">' +
         '<div class="card-top"><div><strong>' + esc(b.model) + ' - ' + esc(b.plate) + '</strong>' +
         '<div class="meta">Rate: <b>MVR ' + Number(b.dailyRate || 0).toFixed(0) + '/day</b> · Odo: <b>' + odo + ' km</b></div></div>' +
@@ -1237,7 +1396,8 @@ function openBikeQR(bikeId) {
           '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + insColor + ';">' + insBadge + '</span>' +
           '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + annColor + ';">' + annBadge + '</span>' +
         '</div>' +
-
+        analyticsHtml +
+  
         '<div class="card-actions">' +
           '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeQR(\'' + esc(b.id) + '\')">QR Sticker</button>' +
           '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleBikeMaint(\'' + esc(b.id) + '\')">Service / Docs</button>' +
@@ -1412,6 +1572,12 @@ function openBikeQR(bikeId) {
           rh += '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit</span></div></div>';
           rh += '<div style="font-weight:700;white-space:nowrap;color:var(--success);">+ MVR ' + i.amount.toFixed(2) + '</div></div>';
           rh += '<div id="rent-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">';
+              var rBikeSelOpts = state.bikes.map(function(b) {
+       var selAttr = (b.id === i.bikeId) ? ' selected' : '';
+       return '<option value="' + esc(b.id) + '"' + selAttr + '>' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
+     }).join("");
+     rh += '<div class="form-group" style="margin-bottom:6px;"><label>Assigned Bike / Scooter</label><select id="rent-bike-' + esc(i.id) + '">' + rBikeSelOpts + '</select></div>';
+                  
           rh += '<div class="form-group" style="margin-bottom:8px;"><label>Customer Name</label><input type="text" id="rent-cust-' + esc(i.id) + '" value="' + esc(i.custName) + '" /></div>';
           rh += '<div class="row-2" style="margin-bottom:8px;">';
           rh += '<div class="form-group" style="margin-bottom:0;"><label>Base Fee (MVR)</label><input type="number" id="rent-fee-' + esc(i.id) + '" value="' + i.baseFee + '" /></div>';
@@ -1436,6 +1602,9 @@ function openBikeQR(bikeId) {
         h += '<div class="row-2" style="margin-bottom:10px;">';
         h += '<div class="form-group" style="margin-bottom:0;"><label>Amount (MVR)</label><input type="number" id="exp-amt-' + esc(i.id) + '" value="' + i.amount + '" /></div>';
         h += '<div class="form-group" style="margin-bottom:0;"><label>Bike</label><select id="exp-bike-' + esc(i.id) + '">' + bikeOpts + '</select></div></div>';
+         var expDateStr = i.date ? new Date(i.date).toISOString().split("T")[0] : "";
+   h += '<div class="form-group" style="margin-bottom:6px;"><label>Expense Date</label><input type="date" id="exp-date-' + esc(i.id) + '" value="' + esc(expDateStr) + '" /></div>';
+              
         h += '<div style="display:flex;gap:8px;">';
         h += '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveInlineExpense(\'' + esc(i.id) + '\')">Save</button>';
         h += '<button type="button" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--danger);border:1px solid rgba(239,68,68,0.35);" onclick="deleteExpense(\'' + esc(i.id) + '\')">Delete</button>';
@@ -1463,6 +1632,16 @@ function openBikeQR(bikeId) {
       lateFee: late,
       totalAmount: fee + late
     };
+        var newBikeId = (document.getElementById("rent-bike-" + id) || {}).value || "";
+    if (newBikeId) {
+      var nb = state.bikes.find(function(x) { return x.id === newBikeId; });
+      if (nb) {
+        updates.bikeId = nb.id;
+        updates.bikeModel = nb.model || "";
+        updates.bikePlate = nb.plate || "";
+      }
+  }
+    
     if (sRaw) updates.startTime = new Date(sRaw).toISOString();
     if (eRaw) {
       var endIso = new Date(eRaw).toISOString();
@@ -1626,7 +1805,11 @@ function openBikeQR(bikeId) {
         amount: amount,
         bikeId: bikeId,
         plate: bikePlate,
-        bikeLabel: bikeLabel
+        bikeLabel: bikeLabel,
+              date: (document.getElementById("exp-date-" + expId) && document.getElementById("exp-date-" + expId).value)
+        ? new Date(document.getElementById("exp-date-" + expId).value + "T12:00:00").toISOString()
+        : new Date().toISOString()
+        
       }).catch(function(err) {
         alert("Update Error: " + err.message);
       });
