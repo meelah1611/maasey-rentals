@@ -403,6 +403,17 @@
       <div class="section-title">Active & Recent Rentals</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
     </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" id="btnSubRentals" class="btn btn-primary btn-sm" style="flex:1;" onclick="toggleRentalsSubView('rentals')">Rentals List</button>
+        <button type="button" id="btnSubCustomers" class="btn btn-secondary btn-sm" style="flex:1;" onclick="toggleRentalsSubView('customers')">Customers CRM</button>
+      </div>
+      <div id="customersCrmWrap" style="display:none;">
+        <div class="form-group" style="margin-bottom:10px;">
+          <input type="text" id="crmSearchInput" placeholder="Search customer name, phone or ID..." oninput="renderCustomersCRM()" />
+        </div>
+        <div id="customersCrmList"></div>
+      </div>
+    
     <div id="rentalsList"></div>
   </div>
 
@@ -894,6 +905,96 @@ window.onerror = function(msg, url, line) {
       if (document.getElementById("ovGoalBar")) document.getElementById("ovGoalBar").style.width = pct + "%";
       if (document.getElementById("ovGoalSub")) document.getElementById("ovGoalSub").textContent = pct + "% saved · " + fmtMvr(fundSaved) + " of " + fmtMvr(goalTarget);
     }
+    function toggleRentalsSubView(view) {
+    var rList = document.getElementById("rentalsList");
+    var cWrap = document.getElementById("customersCrmWrap");
+    var bRent = document.getElementById("btnSubRentals");
+    var bCust = document.getElementById("btnSubCustomers");
+    if (!rList || !cWrap) return;
+    if (view === "customers") {
+      rList.style.display = "none";
+      cWrap.style.display = "block";
+      if (bRent) bRent.className = "btn btn-secondary btn-sm";
+      if (bCust) bCust.className = "btn btn-primary btn-sm";
+      renderCustomersCRM();
+    } else {
+      cWrap.style.display = "none";
+      rList.style.display = "block";
+      if (bRent) bRent.className = "btn btn-primary btn-sm";
+      if (bCust) bCust.className = "btn btn-secondary btn-sm";
+    }
+  }
+
+  function renderCustomersCRM() {
+    var box = document.getElementById("customersCrmList");
+    if (!box) return;
+    var q = ((document.getElementById("crmSearchInput") || {}).value || "").trim().toLowerCase();
+    var map = {};
+    state.rentals.forEach(function(r) {
+      var name = (r.custName || r.customerName || "").trim();
+      var phone = (r.custPhone || "").trim();
+      var cid = (r.custId || "").trim();
+      if (!name) return;
+      var key = (phone || name).toLowerCase();
+      if (!map[key]) {
+        map[key] = { name: name, phone: phone, cid: cid, count: 0, spent: 0, lastBike: "", lastDate: 0 };
+      }
+      var rec = map[key];
+      rec.count += 1;
+      rec.spent += Number(r.baseFee || 0) + Number(r.lateFee || 0);
+      if (!rec.phone && phone) rec.phone = phone;
+      if (!rec.cid && cid) rec.cid = cid;
+      var t = r.startTime ? new Date(r.startTime).getTime() : 0;
+      if (t >= rec.lastDate) {
+        rec.lastDate = t;
+        rec.lastBike = (r.bikeModel || "") + (r.bikePlate ? " (" + r.bikePlate + ")" : "");
+      }
+    });
+
+    var list = Object.keys(map).map(function(k) { return map[k]; })
+      .filter(function(c) {
+        if (!q) return true;
+        return c.name.toLowerCase().indexOf(q) !== -1 ||
+               c.phone.toLowerCase().indexOf(q) !== -1 ||
+               c.cid.toLowerCase().indexOf(q) !== -1;
+      })
+      .sort(function(a, b) { return b.spent - a.spent; });
+
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">No matching customers found.</div>';
+      return;
+    }
+
+    window._crmCustomerList = list;
+    box.innerHTML = list.map(function(c, idx) {
+      var cleanNum = c.phone.replace(/[^0-9+]/g, "");
+      var viberNum = cleanNum.length === 7 ? "960" + cleanNum : cleanNum.replace(/^\+/, "");
+      var isVip = c.count >= 2;
+      return '<div class="card">' +
+        '<div class="card-top"><div><strong>' + esc(c.name) + '</strong>' +
+        '<div class="meta">' + (c.phone ? 'Phone: <b>' + esc(c.phone) + '</b>' : 'No phone') +
+        (c.cid ? ' · ID: <b>' + esc(c.cid) + '</b>' : '') + '</div></div>' +
+        '<span class="badge ' + (isVip ? 'badge-active' : 'badge-avail') + '">' + (isVip ? 'VIP · ' : '') + c.count + 'x</span></div>' +
+        '<div class="meta" style="margin-top:6px;">Total Spent: <b style="color:var(--gold);">MVR ' + c.spent.toFixed(0) + '</b>' +
+        (c.lastBike ? ' · Last: ' + esc(c.lastBike) : '') + '</div>' +
+        '<div class="card-actions">' +
+          (cleanNum ? '<a href="tel:' + esc(cleanNum) + '" class="btn btn-secondary btn-sm" style="text-decoration:none;">Call</a>' : '') +
+          (viberNum ? '<a href="viber://chat?number=' + esc(viberNum) + '" class="btn btn-secondary btn-sm" style="text-decoration:none;">Viber</a>' : '') +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="quickBookCustomer(' + idx + ')">Quick Book</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function quickBookCustomer(idx) {
+    var c = window._crmCustomerList && window._crmCustomerList[idx];
+    openRentalModal();
+    if (!c) return;
+    if (document.getElementById("rCustName")) document.getElementById("rCustName").value = c.name;
+    if (document.getElementById("rCustPhone")) document.getElementById("rCustPhone").value = c.phone || "";
+    if (document.getElementById("rCustId")) document.getElementById("rCustId").value = c.cid || "";
+  }
+  
   
   function renderRentals() {
     var container = document.getElementById("rentalsList");
