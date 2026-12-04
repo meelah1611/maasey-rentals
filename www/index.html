@@ -419,7 +419,12 @@
       <div class="section-title">Income & Expenses</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
     </div>    <div id="ledgerFilterBar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;"></div>
-        <div id="bikeFinanceSummary" style="margin-bottom:14px;"></div>
+             <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="exportLedgerCSV()">Export CSV</button>
+        <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="exportFullBackupJSON()">Backup JSON</button>
+             </div>
+    
+    <div id="bikeFinanceSummary" style="margin-bottom:14px;"></div>
 
     <div id="ledgerList"></div>
   </div>
@@ -438,15 +443,21 @@
     </div>
   </div>
 </div>
-
+      
+  
 <!-- New Rental Modal -->
 <div class="modal-backdrop" id="rentalModal">
   <div class="modal">
     <div class="modal-head"><h3>New Bike Rental</h3><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('rentalModal')">Close</button></div>
     <div class="form-group"><label>Select Available Bike</label><select id="rBike" onchange="recalcRentalEstimate()"></select></div>
+   <div class="form-group" id="repeatRenterWrap" style="display:none;">
+        <label style="color:var(--gold);">Quick Fill Returning Customer</label>
+        <select id="rRepeatSelect" onchange="fillRepeatRenter(this.value)"></select>
+   </div>
     <div class="row-2">
       <div class="form-group"><label>Customer Name</label><input type="text" id="rCustName" placeholder="Full Name" /></div>
       <div class="form-group"><label>Phone / Viber</label><input type="tel" id="rCustPhone" placeholder="7XXXXXX" /></div>
+  
     </div>
     <div class="form-group"><label>ID Card / Passport No.</label><input type="text" id="rCustId" placeholder="AXXXXXX" /></div>
     <div class="row-2">
@@ -906,7 +917,80 @@ window.onerror = function(msg, url, line) {
         '</div></div>';
     }).join("");
   }
+  function exportLedgerCSV() {
+    var rows = [["Date", "Type", "Description", "Bike/Category", "Amount (MVR)"]];
+    state.rentals.forEach(function(r) {
+      var amt = Number(r.baseFee || 0) + Number(r.lateFee || 0);
+      var dt = r.startTime ? new Date(r.startTime).toISOString().split("T")[0] : "";
+      rows.push([dt, "Income", (r.bikeModel || "Bike") + " - " + (r.custName || r.customerName || "Renter"), r.bikePlate || "", amt.toFixed(2)]);
+    });
+    state.expenses.forEach(function(e) {
+      var dt = e.date ? new Date(e.date).toISOString().split("T")[0] : "";
+      rows.push([dt, "Expense", e.title || "", e.bikeLabel || e.plate || "General", (-Number(e.amount || 0)).toFixed(2)]);
+    });
+    var csv = rows.map(function(row) {
+      return row.map(function(cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\n");
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "maasey-ledger-" + new Date().toISOString().split("T")[0] + ".csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
+  function exportFullBackupJSON() {
+    var payload = {
+      exportedAt: new Date().toISOString(),
+      bikes: state.bikes,
+      rentals: state.rentals,
+      expenses: state.expenses
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "maasey-backup-" + new Date().toISOString().split("T")[0] + ".json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function populateRepeatRenters() {
+    var wrap = document.getElementById("repeatRenterWrap");
+    var sel = document.getElementById("rRepeatSelect");
+    if (!wrap || !sel) return;
+    var map = {};
+    state.rentals.forEach(function(r) {
+      var name = (r.custName || r.customerName || "").trim();
+      var phone = (r.custPhone || "").trim();
+      var cid = (r.custId || "").trim();
+      if (!name) return;
+      var key = (phone || name).toLowerCase();
+      if (!map[key]) map[key] = { name: name, phone: phone, cid: cid, count: 0 };
+      map[key].count += 1;
+      if (!map[key].phone && phone) map[key].phone = phone;
+      if (!map[key].cid && cid) map[key].cid = cid;
+    });
+    var list = Object.keys(map).map(function(k) { return map[k]; });
+    if (!list.length) { wrap.style.display = "none"; return; }
+    wrap.style.display = "block";
+    sel.innerHTML = '<option value="">-- Select Returning Customer (' + list.length + ') --</option>' +
+      list.map(function(c, idx) {
+        return '<option value="' + idx + '">' + esc(c.name) + (c.phone ? ' · ' + esc(c.phone) : '') + ' (' + c.count + 'x)</option>';
+      }).join("");
+    window._repeatRenterList = list;
+  }
+
+  function fillRepeatRenter(idx) {
+    if (idx === "" || !window._repeatRenterList) return;
+    var c = window._repeatRenterList[Number(idx)];
+    if (!c) return;
+    if (document.getElementById("rCustName")) document.getElementById("rCustName").value = c.name;
+    if (document.getElementById("rCustPhone")) document.getElementById("rCustPhone").value = c.phone || "";
+    if (document.getElementById("rCustId")) document.getElementById("rCustId").value = c.cid || "";
+  }
+  
   document.getElementById("rentalsList").addEventListener("click", function(e) {
     var btn = e.target.closest("button[data-action]");
     if (!btn) return;
@@ -1172,6 +1256,8 @@ function openBikeQR(bikeId) {
     document.getElementById("rStart").value = toLocalInput(now);
     document.getElementById("rEnd").value = toLocalInput(tomorrow);
     recalcRentalEstimate();
+        populateRepeatRenters();
+    
     document.getElementById("rentalModal").classList.add("open");
   }
 
