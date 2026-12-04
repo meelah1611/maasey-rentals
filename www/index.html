@@ -239,6 +239,60 @@
       align-items: center;
       font-size: 13px;
       padding: 4px 0;
+          }
+    /* All-4 UI Upgrades: Accordion, 4px Left Card Accents, Compact Pills & Bottom-Sheet Modals */
+    .exec-collapse-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0b0e14;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .card {
+      border-left: 4px solid #22c55e !important;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .card.overdue {
+      border-left: 4px solid #ef4444 !important;
+    }
+    .card:has(.ext-tag), .card:has(.badge-active) {
+      border-left: 4px solid #eab308 !important;
+    }
+    .card-actions {
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 6px !important;
+      margin-top: 10px !important;
+    }
+    .card-actions .btn, .card-actions a.btn {
+      flex: 1 1 auto;
+      min-width: 78px;
+      padding: 7px 10px !important;
+      font-size: 12px !important;
+      border-radius: 10px !important;
+      text-align: center;
+    }
+    .modal-backdrop, .modal {
+      align-items: flex-end !important;
+      padding: 0 !important;
+    }
+    .modal-card, .modal-content {
+      width: 100% !important;
+      max-width: 520px !important;
+      border-radius: 22px 22px 0 0 !important;
+      border-bottom: none !important;
+      margin: 0 auto !important;
+      padding-bottom: 26px !important;
+      animation: slideUpSheet 0.22s ease-out;
+    }
+    @keyframes slideUpSheet {
+      from { transform: translateY(28px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+      
     }
     .goal-bar-wrap {
       width: 100%;
@@ -304,9 +358,23 @@
       </div>
       <div style="display:flex;gap:6px;">
         <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()" style="border-radius:10px;font-weight:700;">+ Expense</button>
+          <button type="button" id="btnToggleExec" class="btn btn-secondary btn-sm" onclick="toggleExecOverview()">Expand</button>
+        
       </div>
     </div>
-
+        <div id="execQuickStrip" class="exec-collapse-pill" onclick="toggleExecOverview()">
+          <div>
+            <div style="font-size:10px;color:#94a3b8;">Available Cash</div>
+            <strong id="ovQuickCash" style="color:var(--gold);font-size:14px;">MVR 0</strong>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:10px;color:#94a3b8;">This Month Net</div>
+            <strong id="ovQuickMonth" style="color:#fff;font-size:14px;">MVR 0</strong>
+          </div>
+          <span style="font-size:11px;color:var(--gold);font-weight:700;">Details ▾</span>
+        </div>
+        <div id="execCollapsibleBody" style="display:none;">
+          
     <div class="kpi-grid-2">
       <div class="kpi-glass">
         <div class="kpi-lbl">Total income</div>
@@ -343,6 +411,17 @@
         <span style="color:#fff;font-weight:600;">Net</span>
         <strong id="ovMonthNet" style="color:#f5c84c;">MVR 0.00</strong>
       </div>
+          <div onclick="editMonthlyGoal()" style="margin-top:10px;padding-top:8px;border-top:1px dashed #2b3242;cursor:pointer;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:5px;">
+            <span style="color:#94a3b8;">Monthly Net Goal <span style="color:var(--gold);">(Tap to set)</span></span>
+            <strong id="ovMonthGoalLabel" style="color:#fff;">0%</strong>
+          </div>
+          <div style="width:100%;height:7px;background:#0b0e14;border:1px solid #2b3242;border-radius:999px;overflow:hidden;">
+            <div id="ovMonthGoalBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--success));transition:width 0.35s ease;"></div>
+          </div>
+          <div id="ovMonthGoalSub" style="font-size:10px;color:#94a3b8;margin-top:4px;">Benchmarking against best month</div>
+          </div>
+      
     </div>
 
           <div class="kpi-grid-2">
@@ -365,7 +444,8 @@
         </div>
         <div id="ovCapSavSummary" style="font-size:11px;color:#94a3b8;margin-top:6px;">Tap to log bikes, helmets, tools or transfer funds to savings.</div>
       </div>
-
+        </div>
+    
   <!-- Total & Next-Month Prorated Overview -->
 <div class="card" id="proratedSummaryCard" style="border:1px solid rgba(212,175,55,0.45);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -902,7 +982,72 @@ window.onerror = function(msg, url, line) {
     if (document.getElementById("ovSavingsTotal")) document.getElementById("ovSavingsTotal").textContent = "MVR " + savingsTotal.toFixed(0);
     if (document.getElementById("ovCapSavSummary")) {
       document.getElementById("ovCapSavSummary").textContent = capList.length + " physical asset(s) logged (MVR " + capitalTotal.toFixed(0) + ") · MVR " + savingsTotal.toFixed(0) + " transferred to savings.";
+    }    var mNet = mInc - mExp;
+    if (document.getElementById("ovQuickCash")) document.getElementById("ovQuickCash").textContent = "MVR " + availCash.toFixed(0);
+    if (document.getElementById("ovQuickMonth")) {
+      var qm = document.getElementById("ovQuickMonth");
+      qm.textContent = "MVR " + mNet.toFixed(0);
+      qm.style.color = mNet >= 0 ? "var(--success)" : "var(--danger)";
     }
+
+    var monthMap = {};
+    state.rentals.forEach(function(r) {
+      if (!r.startTime) return;
+      var dt = new Date(r.startTime);
+      var k = dt.getFullYear() + "-" + dt.getMonth();
+      monthMap[k] = (monthMap[k] || 0) + Number(r.baseFee || 0) + Number(r.lateFee || 0);
+    });
+    state.expenses.forEach(function(e) {
+      if (!e.date) return;
+      var dt = new Date(e.date);
+      var k = dt.getFullYear() + "-" + dt.getMonth();
+      monthMap[k] = (monthMap[k] || 0) - Number(e.amount || 0);
+    });
+    var bestMonthNet = 0;
+    Object.keys(monthMap).forEach(function(k) {
+      if (monthMap[k] > bestMonthNet) bestMonthNet = monthMap[k];
+    });
+
+    var savedGoal = Number(localStorage.getItem("maasey_monthly_goal") || 0);
+    var benchmark = savedGoal > 0 ? savedGoal : Math.max(bestMonthNet, 1);
+    var pct = mNet > 0 ? Math.min(100, Math.round((mNet / benchmark) * 100)) : 0;
+
+    if (document.getElementById("ovMonthGoalLabel")) {
+      document.getElementById("ovMonthGoalLabel").textContent = pct + "% of MVR " + Math.round(benchmark);
+    }
+    if (document.getElementById("ovMonthGoalBar")) {
+      document.getElementById("ovMonthGoalBar").style.width = pct + "%";
+    }
+    if (document.getElementById("ovMonthGoalSub")) {
+      document.getElementById("ovMonthGoalSub").textContent = savedGoal > 0
+        ? "Custom target: MVR " + savedGoal.toFixed(0) + " · Best month: MVR " + Math.max(0, bestMonthNet).toFixed(0)
+        : "Auto-benchmarked against best month (MVR " + Math.max(0, bestMonthNet).toFixed(0) + ")";
+    }
+  }
+
+  function toggleExecOverview() {
+    var body = document.getElementById("execCollapsibleBody");
+    var strip = document.getElementById("execQuickStrip");
+    var btn = document.getElementById("btnToggleExec");
+    if (!body) return;
+    var isHidden = body.style.display === "none";
+    body.style.display = isHidden ? "block" : "none";
+    if (strip) strip.style.display = isHidden ? "none" : "flex";
+    if (btn) btn.textContent = isHidden ? "Collapse" : "Expand";
+  }
+
+  function editMonthlyGoal() {
+    var cur = localStorage.getItem("maasey_monthly_goal") || "";
+    var val = prompt("Enter Monthly Net Profit Target in MVR (leave blank or 0 to auto-use your best month):", cur);
+    if (val === null) return;
+    var num = Number(val);
+    if (isNaN(num) || num <= 0) {
+      localStorage.removeItem("maasey_monthly_goal");
+    } else {
+      localStorage.setItem("maasey_monthly_goal", String(num));
+    }
+    renderExecutiveOverview();
+      
   }
 
   function openCapitalSavingsModal(defaultTab) {
