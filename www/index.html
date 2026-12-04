@@ -508,6 +508,11 @@
       <div class="form-group"><label>Current Odometer (km)</label><input type="number" id="bOdo" placeholder="1200" /></div>
       <div class="form-group"><label>Next Service (km)</label><input type="number" id="bService" placeholder="3000" /></div>
     </div>
+          <div class="row-2">
+        <div class="form-group"><label>Insurance Expiry</label><input type="date" id="bInsuranceExp" /></div>
+        <div class="form-group"><label>Annual Fee Expiry</label><input type="date" id="bAnnualExp" /></div>
+          </div>
+    
     <button type="button" class="btn btn-primary btn-block" id="bikeSaveBtn" onclick="saveBike()">Save Motorbike</button>
   </div>
 </div>
@@ -1091,17 +1096,100 @@ function openBikeQR(bikeId) {
       container.innerHTML = '<div class="empty">No bikes added yet. Tap <b>+ Add Bike</b> to register your Honda Air Blades.</div>';
       return;
     }
+        function docDaysLeft(dateStr) {
+      if (!dateStr) return null;
+      var diff = new Date(dateStr + "T23:59:59").getTime() - Date.now();
+      return Math.ceil(diff / 86400000);
+    }
+
     container.innerHTML = state.bikes.map(function(b) {
-      var kmLeft = Number(b.nextServiceOdo) - Number(b.odometer);
-      var needsService = kmLeft <= 150;
-      return '<div class="card ' + (needsService ? "overdue" : "") + '">' +
-        '<div class="card-top"><div><strong>' + esc(b.model) + ' — ' + esc(b.plate) + '</strong><div class="meta">Daily Rate: <b>MVR ' + b.dailyRate + '</b> • Odometer: <b>' + b.odometer + ' km</b></div></div>' +
-        '<span class="badge ' + (b.status === "available" ? "badge-avail" : "badge-active") + '">' + esc(b.status) + '</span></div>' +
-                          '<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="logService(\'' + esc(b.id) + '\')">Reset Service</button><button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">✎ Edit Info</button><button type="button" class="btn btn-secondary btn-sm" onclick="openBikeQR(\'' + esc(b.id) + '\')">QR Sticker</button></div></div>';
+      var odo = Number(b.odometer || 0);
+      var nextSvc = Number(b.nextServiceOdo || 0);
+      var kmLeft = nextSvc - odo;
+      var needService = nextSvc > 0 && kmLeft <= 200;
 
+      var insDays = docDaysLeft(b.insuranceExp);
+      var annDays = docDaysLeft(b.annualExp);
+      var docWarn = (insDays !== null && insDays <= 30) || (annDays !== null && annDays <= 30);
+      var isAlert = needService || docWarn;
 
-            }).join("");
+      var insBadge = insDays === null ? "Ins: Not set"
+        : (insDays < 0 ? "Ins: EXPIRED (" + Math.abs(insDays) + "d ago)"
+        : "Ins: " + insDays + "d left (" + esc(b.insuranceExp) + ")");
+      var annBadge = annDays === null ? "Annual: Not set"
+        : (annDays < 0 ? "Annual: EXPIRED (" + Math.abs(annDays) + "d ago)"
+        : "Annual: " + annDays + "d left (" + esc(b.annualExp) + ")");
+
+      var insColor = (insDays !== null && insDays <= 30) ? (insDays < 0 ? "var(--danger)" : "var(--gold)") : "#94a3b8";
+      var annColor = (annDays !== null && annDays <= 30) ? (annDays < 0 ? "var(--danger)" : "var(--gold)") : "#94a3b8";
+      var svcColor = needService ? (kmLeft <= 0 ? "var(--danger)" : "var(--gold)") : "#94a3b8";
+
+      return '<div class="card ' + (isAlert ? "overdue" : "") + '">' +
+        '<div class="card-top"><div><strong>' + esc(b.model) + ' - ' + esc(b.plate) + '</strong>' +
+        '<div class="meta">Rate: <b>MVR ' + Number(b.dailyRate || 0).toFixed(0) + '/day</b> · Odo: <b>' + odo + ' km</b></div></div>' +
+        '<span class="badge ' + (b.status === "available" ? "badge-avail" : "badge-active") + '">' + esc(b.status || "available") + '</span></div>' +
+
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;">' +
+          '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + svcColor + ';">' +
+            'Service: ' + (nextSvc > 0 ? (kmLeft <= 0 ? 'OVERDUE (' + Math.abs(kmLeft) + ' km)' : kmLeft + ' km left') : 'Not set') +
+          '</span>' +
+          '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + insColor + ';">' + insBadge + '</span>' +
+          '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + annColor + ';">' + annBadge + '</span>' +
+        '</div>' +
+
+        '<div class="card-actions">' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeQR(\'' + esc(b.id) + '\')">QR Sticker</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleBikeMaint(\'' + esc(b.id) + '\')">Service / Docs</button>' +
+        '</div>' +
+
+        '<div id="bike-maint-' + esc(b.id) + '" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #2b3242;">' +
+          '<div class="row-2" style="margin-bottom:8px;">' +
+            '<div class="form-group" style="margin:0;"><label>Current Odo (km)</label><input type="number" id="bm-odo-' + esc(b.id) + '" value="' + odo + '" /></div>' +
+            '<div class="form-group" style="margin:0;"><label>Next Service (km)</label><input type="number" id="bm-svc-' + esc(b.id) + '" value="' + nextSvc + '" /></div>' +
+          '</div>' +
+          '<div class="row-2" style="margin-bottom:8px;">' +
+            '<div class="form-group" style="margin:0;"><label>Insurance Expiry</label><input type="date" id="bm-ins-' + esc(b.id) + '" value="' + esc(b.insuranceExp || "") + '" /></div>' +
+            '<div class="form-group" style="margin:0;"><label>Annual Fee Expiry</label><input type="date" id="bm-ann-' + esc(b.id) + '" value="' + esc(b.annualExp || "") + '" /></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="markBikeServiced(\'' + esc(b.id) + '\')">+1,500 km Service Done</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveBikeMaint(\'' + esc(b.id) + '\')">Save</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
   }
+
+  function toggleBikeMaint(bikeId) {
+    var el = document.getElementById("bike-maint-" + bikeId);
+    if (el) el.style.display = (el.style.display === "none" ? "block" : "none");
+  }
+
+  function markBikeServiced(bikeId) {
+    var odoEl = document.getElementById("bm-odo-" + bikeId);
+    var svcEl = document.getElementById("bm-svc-" + bikeId);
+    if (!odoEl || !svcEl) return;
+    var cur = Number(odoEl.value || 0);
+    svcEl.value = cur + 1500;
+  }
+
+  function saveBikeMaint(bikeId) {
+    var odo = Number((document.getElementById("bm-odo-" + bikeId) || {}).value || 0);
+    var nextSvc = Number((document.getElementById("bm-svc-" + bikeId) || {}).value || 0);
+    var ins = (document.getElementById("bm-ins-" + bikeId) || {}).value || "";
+    var ann = (document.getElementById("bm-ann-" + bikeId) || {}).value || "";
+    db.collection("bikes").doc(bikeId).update({
+      odometer: odo,
+      nextServiceOdo: nextSvc,
+      insuranceExp: ins,
+      annualExp: ann
+    }).then(function() {
+      toggleBikeMaint(bikeId);
+    }).catch(function(err) {
+      alert("Save failed: " + err.message);
+    });
+  }
+
 
         window.selectedLedgerFilter = window.selectedLedgerFilter || "ALL";
     function setLedgerFilter(filterId) {
