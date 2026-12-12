@@ -711,7 +711,7 @@ window.onerror = function(msg, url, line) {
 };
 </script>
 <script>
-      window.activePartnerPin = localStorage.getItem("maasey_partner_pin") || "1234";
+      window.activePartnerPin = localStorage.getItem("maasey_partner_pin") || localStorage.getItem("maasey_pin") || "1234";
   
   var enteredPin = "";
   function renderPinDots() {
@@ -769,7 +769,7 @@ window.onerror = function(msg, url, line) {
       if (snap.exists) {
         state.settings = Object.assign({}, state.settings, snap.data());
         window.activePartnerPin = state.settings.partnerPin;
-        localStorage.setItem("maasey_pin", state.settings.partnerPin);
+        localStorage.setItem("maasey_partner_pin", state.settings.partnerPin);
       } else {
         db.collection("config").doc("main").set(state.settings);
       }
@@ -1923,7 +1923,8 @@ function openBikeQR(bikeId) {
 
         bikeLabel: bikeLabel,
                   date: (document.getElementById("eDate") && document.getElementById("eDate").value) ? new Date(document.getElementById("eDate").value + "T12:00:00").toISOString() : new Date().toISOString()
-
+      }).catch(function(err) {
+        alert("Expense Save Error: " + err.message);
       });
     }
 
@@ -1968,16 +1969,7 @@ function openBikeQR(bikeId) {
 
       
       
-    function openCheckinModal(rentalId) {
-      var r = state.rentals.find(function(x) { return x.id === rentalId; });
-      var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
-      var late = calculateLateFee(r);
-      document.getElementById("cRentalId").value = rentalId;
-      document.getElementById("cLateFee").value = late;
-      document.getElementById("cOdo").value = bike ? bike.odometer : 0;
-      document.getElementById("checkinSummary").innerHTML = '<strong>' + esc(r.bikeModel) + '</strong> (' + esc(r.bikePlate) + ')<br><span class="meta">Customer: ' + esc(r.custName) + '</span>';
-      document.getElementById("checkinModal").classList.add("open");
-    }
+
 
 
   function saveRentalExtension() {
@@ -2073,40 +2065,7 @@ function openBikeQR(bikeId) {
     if (bike) db.collection("bikes").doc(bikeId).update({ nextServiceOdo: Number(bike.odometer) + 2000 });
   }
 
-    function openExpenseModal() {
-      var sel = document.getElementById("eBike");
-      if (sel) {
-        sel.innerHTML = '<option value="GENERAL">General Expense</option>' +
-          state.bikes.map(function(b) {
-            return '<option value="' + esc(b.id) + '" data-plate="' + esc(b.plate) + '">' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
-          }).join("");
-      }
-      document.getElementById("eTitle").value = "";
-      document.getElementById("eAmount").value = "";
-      document.getElementById("expenseModal").classList.add("open");
-    }
-    function addExpense() {
-      var title = document.getElementById("eTitle").value.trim();
-      var amount = Number(document.getElementById("eAmount").value);
-      var sel = document.getElementById("eBike");
-      var bikeId = sel ? sel.value : "GENERAL";
-      var bikePlate = (sel && sel.selectedIndex > 0) ? (sel.options[sel.selectedIndex].getAttribute("data-plate") || "") : "";
-      var bikeLabel = (sel && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : "General Business Expense";
-      if (!title || !amount) { alert("Enter description and amount"); return; }
-      closeModal("expenseModal");
-      db.collection("expenses").add({
-        title: title,
-        amount: amount,
-        bikeId: bikeId,
-        plate: bikePlate,
-        bikeLabel: bikeLabel,
-        date: new Date().toISOString()
-      }).then(function() {
-        renderAll();
-      }).catch(function(err) {
-        alert("Expense Save Error: " + err.message);
-      });
-    }
+
 
 
   function openCheckinModal(rentalId) {
@@ -2149,7 +2108,7 @@ function openBikeQR(bikeId) {
       partnerPin: document.getElementById("setPin").value.trim() || "1234"
     };
     window.activePartnerPin = updated.partnerPin;
-    localStorage.setItem("maasey_pin", updated.partnerPin);
+    localStorage.setItem("maasey_partner_pin", updated.partnerPin);
     db.collection("config").doc("main").set(updated);
     alert("Settings saved and synced to all partner phones!");
   }
