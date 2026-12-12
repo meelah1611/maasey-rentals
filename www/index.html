@@ -18,7 +18,7 @@
       --success: #22c55e; --success-dim: rgba(34, 197, 94, 0.16); --border: #262d3d;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding-bottom: calc(92px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; font-variant-numeric: tabular-nums; }
     #pinScreen {
       position: fixed; inset: 0; background: var(--bg); z-index: 9999;
       display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
@@ -92,33 +92,53 @@
     }
     input:focus, select:focus { border-color: var(--gold); }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 500;
-      display: none; align-items: flex-end; justify-content: center;
+    html, body { overflow-x: hidden; width: 100%; }
+    @keyframes sheetUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
     }
-        html, body { overflow-x: hidden; width: 100%; }
     .modal-backdrop {
       position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100vw; height: 100vh;
-      background: rgba(0,0,0,0.85); z-index: 9000;
+      background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); z-index: 9000;
       display: none; align-items: center; justify-content: center; padding: 14px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card); border: 1px solid var(--gold); border-radius: 18px;
-      width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; padding: 18px 16px;
+      width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; padding: 18px 16px;
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    @media (max-width: 600px) {
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal {
+        max-width: 100%; border-radius: 22px 22px 0 0; border-bottom: none;
+        padding: 20px 16px calc(22px + env(safe-area-inset-bottom));
+      }
+    }
+    .plate-pill {
+      display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px; padding: 2px 7px;
+      border-radius: 6px; background: rgba(234, 179, 8, 0.12); color: var(--gold);
+      border: 1px solid rgba(234, 179, 8, 0.38); vertical-align: middle; margin-left: 4px;
+    }
+    .card.accent-income { border-left: 4px solid var(--success); }
+    .card.accent-expense { border-left: 4px solid var(--danger); }
+    .card.accent-active { border-left: 4px solid var(--gold); }
+    .card.overdue { border-left: 4px solid var(--danger); }
+    .edit-chev { display: inline-block; transition: transform 0.2s ease; margin-left: 2px; }
+    .edit-chev.open { transform: rotate(180deg); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 
     /* --- ANIMATED GLASSMORPHISM BOTTOM DOCK --- */
     nav.bottom-nav {
-      position: fixed; bottom: 12px; left: 12px; right: 12px;
+      position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 12px; right: 12px;
       max-width: 616px; margin: 0 auto;
       background: rgba(21, 25, 34, 0.88);
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(234, 179, 8, 0.25);
       border-radius: 22px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      display: grid; grid-template-columns: repeat(4, 1fr);
+      display: grid; grid-template-columns: repeat(5, 1fr);
       padding: 6px; z-index: 200;
     }
     .nav-item {
@@ -481,10 +501,14 @@
       <div class="section-title">Active & Recent Rentals</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
     </div>
-          <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button type="button" id="btnSubRentals" class="btn btn-primary btn-sm" style="flex:1;" onclick="toggleRentalsSubView('rentals')">Rentals List</button>
-        <button type="button" id="btnSubCustomers" class="btn btn-secondary btn-sm" style="flex:1;" onclick="toggleRentalsSubView('customers')">Customers CRM</button>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">
+        <button type="button" id="btnSubRentals" class="btn btn-primary btn-sm" onclick="toggleRentalsSubView('rentals')">Rentals</button>
+        <button type="button" id="btnSubRequests" class="btn btn-secondary btn-sm" onclick="toggleRentalsSubView('requests')">Requests</button>
+        <button type="button" id="btnSubKyc" class="btn btn-secondary btn-sm" onclick="toggleRentalsSubView('kyc')">KYC</button>
+        <button type="button" id="btnSubCustomers" class="btn btn-secondary btn-sm" onclick="toggleRentalsSubView('customers')">CRM</button>
       </div>
+      <div id="requestsWrap" style="display:none;"><div id="bookingRequestsList"></div></div>
+      <div id="kycWrap" style="display:none;"><div id="kycQueueList"></div></div>
       <div id="customersCrmWrap" style="display:none;">
         <div class="form-group" style="margin-bottom:10px;">
           <input type="text" id="crmSearchInput" placeholder="Search customer name, phone or ID..." oninput="renderCustomersCRM()" />
@@ -516,6 +540,87 @@
     <div id="bikeFinanceSummary" style="margin-bottom:14px;"></div>
 
     <div id="ledgerList"></div>
+  </div>
+
+  <div id="tab-treasury" class="section">
+    <div class="section-header">
+      <div class="section-title">Business Treasury &amp; Assets</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;">
+      <button type="button" id="btnTrFunds" class="btn btn-primary btn-sm" onclick="switchTreasurySub('funds')">Funds</button>
+      <button type="button" id="btnTrLoans" class="btn btn-secondary btn-sm" onclick="switchTreasurySub('loans')">Loans</button>
+      <button type="button" id="btnTrSavings" class="btn btn-secondary btn-sm" onclick="switchTreasurySub('savings')">Savings</button>
+      <button type="button" id="btnTrAssets" class="btn btn-secondary btn-sm" onclick="switchTreasurySub('assets')">Assets</button>
+    </div>
+
+    <!-- FUNDS & CAPITAL -->
+    <div id="tr-funds">
+      <div id="treasuryOverviewCards"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="color:var(--gold);">Partner Capital Injections</strong>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addTreasuryCapital()">+ Add Capital</button>
+        </div>
+        <div id="treasuryCapitalList"></div>
+      </div>
+    </div>
+
+    <!-- LOANS -->
+    <div id="tr-loans" style="display:none;">
+      <div class="card">
+        <div style="font-weight:700;color:var(--gold);margin-bottom:10px;">Add Business / Bike Loan</div>
+        <div class="row-2" style="margin-bottom:8px;">
+          <div class="form-group" style="margin:0;"><label>Lender / Source</label><input type="text" id="lnLender" placeholder="e.g. BML / Partner" /></div>
+          <div class="form-group" style="margin:0;"><label>Principal (MVR)</label><input type="number" id="lnPrincipal" placeholder="50000" /></div>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="form-group" style="margin:0;"><label>Paid So Far (MVR)</label><input type="number" id="lnPaid" placeholder="0" /></div>
+          <div class="form-group" style="margin:0;"><label>Note / Due Day</label><input type="text" id="lnNote" placeholder="Monthly on 5th" /></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" style="margin-bottom:0;" onclick="addBusinessLoan()">Save Loan</button>
+      </div>
+      <div id="treasuryLoansList"></div>
+    </div>
+
+    <!-- SAVINGS -->
+    <div id="tr-savings" style="display:none;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <div class="stat-label">Total Business Savings</div>
+            <div id="trSavingsTotal" class="stat-val gold">MVR 0.00</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addTreasurySaving()">+ Deposit</button>
+        </div>
+        <div id="treasurySavingsList"></div>
+      </div>
+    </div>
+
+    <!-- ASSETS -->
+    <div id="tr-assets" style="display:none;">
+      <div class="card">
+        <div style="font-weight:700;color:var(--gold);margin-bottom:10px;">Register Business Asset</div>
+        <div class="row-2" style="margin-bottom:8px;">
+          <div class="form-group" style="margin:0;"><label>Asset Name</label><input type="text" id="asName" placeholder="e.g. Helmets (x4)" /></div>
+          <div class="form-group" style="margin:0;"><label>Category</label>
+            <select id="asCategory">
+              <option value="Gear & Helmets">Gear &amp; Helmets</option>
+              <option value="GPS & Security">GPS &amp; Security</option>
+              <option value="Tools & Parts">Tools &amp; Parts</option>
+              <option value="Office & Tech">Office &amp; Tech</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="form-group" style="margin:0;"><label>Qty</label><input type="number" id="asQty" value="1" /></div>
+          <div class="form-group" style="margin:0;"><label>Total Value (MVR)</label><input type="number" id="asValue" placeholder="2500" /></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" style="margin-bottom:0;" onclick="addBusinessAsset()">Add Asset</button>
+      </div>
+      <div id="treasuryAssetsSummary" style="margin-bottom:10px;"></div>
+      <div id="treasuryAssetsList"></div>
+    </div>
   </div>
 
   <div id="tab-settings" class="section">
@@ -602,6 +707,11 @@
         <div class="form-group"><label>Annual Fee Expiry</label><input type="date" id="bAnnualExp" /></div>
           </div>
     
+    <div class="form-group">
+      <label>Bike Photo (visible to customers)</label>
+      <input type="file" id="bPhotoFile" accept="image/*" onchange="previewBikePhoto(this)" />
+      <img id="bPhotoPreview" style="display:none;width:100%;max-height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--border);margin-top:8px;" alt="Bike Preview" />
+    </div>
     <button type="button" class="btn btn-primary btn-block" id="bikeSaveBtn" onclick="saveBike()">Save Motorbike</button>
   </div>
 </div>
@@ -678,6 +788,12 @@
     </span>
     <span>Ledger</span>
   </button>
+  <button type="button" class="nav-item" onclick="switchTab('treasury', this)">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </span>
+    <span>Treasury</span>
+  </button>
   <button type="button" class="nav-item" onclick="switchTab('settings', this)">
     <span class="nav-icon">
       <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
@@ -745,7 +861,7 @@ window.onerror = function(msg, url, line) {
 
   var db = null;
   var state = {
-    bikes: [], rentals: [], expenses: [],
+    bikes: [], rentals: [], expenses: [], bookingRequests: [], kycCustomers: [], loans: [], savingsLog: [], capitalItems: [], assets: [],
     settings: { bizName: "MaaSeY RenTals", bizPhone: "7380308", graceMinutes: 15, lateRatePerHour: 50, partnerPin: "1234" }
   };
 
@@ -798,6 +914,43 @@ window.onerror = function(msg, url, line) {
       state.expenses = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
         .sort(function(a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
       renderAll();
+    });
+
+    db.collection("bookingRequests").onSnapshot(function(snap) {
+      state.bookingRequests = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
+        .sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
+      updateAdminSubBadges();
+      renderBookingRequests();
+    });
+
+    db.collection("customers").onSnapshot(function(snap) {
+      state.kycCustomers = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
+        .sort(function(a, b) { return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0); });
+      updateAdminSubBadges();
+      renderKycQueue();
+    });
+
+    db.collection("loans").onSnapshot(function(snap) {
+      state.loans = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); });
+      renderTreasury();
+    });
+
+    db.collection("savingsLog").onSnapshot(function(snap) {
+      state.savingsLog = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
+        .sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
+      renderTreasury();
+    });
+
+    db.collection("capitalItems").onSnapshot(function(snap) {
+      state.capitalItems = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
+        .sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
+      renderTreasury();
+    });
+
+    db.collection("assets").onSnapshot(function(snap) {
+      state.assets = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
+        .sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
+      renderTreasury();
     });
   } catch (e) {
     setSyncBadge("● Init Error", "err");
@@ -1157,24 +1310,171 @@ window.onerror = function(msg, url, line) {
     openCapitalSavingsModal("savings");
   }
 
-    function toggleRentalsSubView(view) {
+  function updateAdminSubBadges() {
+    var pReq = (state.bookingRequests || []).filter(function(r) { return (r.status || "pending") === "pending"; }).length;
+    var pKyc = (state.kycCustomers || []).filter(function(c) { return (c.status || "pending") === "pending"; }).length;
+    var bReq = document.getElementById("btnSubRequests");
+    var bKyc = document.getElementById("btnSubKyc");
+    if (bReq) bReq.textContent = pReq > 0 ? "Requests (" + pReq + ")" : "Requests";
+    if (bKyc) bKyc.textContent = pKyc > 0 ? "KYC (" + pKyc + ")" : "KYC";
+  }
+
+  function toggleRentalsSubView(view) {
     var rList = document.getElementById("rentalsList");
     var cWrap = document.getElementById("customersCrmWrap");
+    var reqWrap = document.getElementById("requestsWrap");
+    var kycWrap = document.getElementById("kycWrap");
     var bRent = document.getElementById("btnSubRentals");
+    var bReq = document.getElementById("btnSubRequests");
+    var bKyc = document.getElementById("btnSubKyc");
     var bCust = document.getElementById("btnSubCustomers");
-    if (!rList || !cWrap) return;
-    if (view === "customers") {
-      rList.style.display = "none";
-      cWrap.style.display = "block";
-      if (bRent) bRent.className = "btn btn-secondary btn-sm";
-      if (bCust) bCust.className = "btn btn-primary btn-sm";
-      renderCustomersCRM();
-    } else {
-      cWrap.style.display = "none";
-      rList.style.display = "block";
-      if (bRent) bRent.className = "btn btn-primary btn-sm";
-      if (bCust) bCust.className = "btn btn-secondary btn-sm";
+    if (!rList) return;
+    rList.style.display = view === "rentals" ? "block" : "none";
+    if (reqWrap) reqWrap.style.display = view === "requests" ? "block" : "none";
+    if (kycWrap) kycWrap.style.display = view === "kyc" ? "block" : "none";
+    if (cWrap) cWrap.style.display = view === "customers" ? "block" : "none";
+    if (bRent) bRent.className = "btn btn-sm " + (view === "rentals" ? "btn-primary" : "btn-secondary");
+    if (bReq) bReq.className = "btn btn-sm " + (view === "requests" ? "btn-primary" : "btn-secondary");
+    if (bKyc) bKyc.className = "btn btn-sm " + (view === "kyc" ? "btn-primary" : "btn-secondary");
+    if (bCust) bCust.className = "btn btn-sm " + (view === "customers" ? "btn-primary" : "btn-secondary");
+    if (view === "customers") renderCustomersCRM();
+    if (view === "requests") renderBookingRequests();
+    if (view === "kyc") renderKycQueue();
+  }
+
+  function renderBookingRequests() {
+    var box = document.getElementById("bookingRequestsList");
+    if (!box) return;
+    var list = (state.bookingRequests || []).slice().sort(function(a, b) {
+      var ap = (a.status || "pending") === "pending" ? 0 : 1;
+      var bp = (b.status || "pending") === "pending" ? 0 : 1;
+      if (ap !== bp) return ap - bp;
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">No customer booking requests yet.</div>';
+      return;
     }
+    box.innerHTML = list.map(function(req) {
+      var st = String(req.status || "pending").toLowerCase();
+      var isPend = st === "pending";
+      var phoneKey = String(req.custPhone || "").replace(/[^\d]/g, "");
+      var kycDoc = (state.kycCustomers || []).find(function(c) { return c.id === phoneKey || c.phone === req.custPhone; });
+      var kycSt = kycDoc ? (kycDoc.status || "pending") : "unverified";
+      var kycBadge = kycSt === "approved"
+        ? '<span class="badge badge-avail">KYC Verified</span>'
+        : '<span class="badge badge-overdue">KYC: ' + esc(kycSt) + '</span>';
+      var stBadge = st === "confirmed" ? "badge-avail" : (st === "rejected" ? "badge-overdue" : "badge-active");
+      return '<div class="card ' + (isPend ? "accent-active" : (st === "confirmed" ? "accent-income" : "accent-expense")) + '">' +
+        '<div class="card-top">' +
+          '<div><strong>' + esc(req.bikeModel) + '</strong><span class="plate-pill">' + esc(req.bikePlate) + '</span>' +
+          '<div class="meta">Customer: <b>' + esc(req.custName) + '</b> • ' + esc(req.custPhone) + ' ' + kycBadge + '</div></div>' +
+          '<span class="badge ' + stBadge + '">' + esc(st) + '</span>' +
+        '</div>' +
+        '<div class="meta">' +
+          'Dates: <b>' + new Date(req.startTime).toLocaleString() + '</b> → <b>' + new Date(req.expectedReturn).toLocaleString() + '</b><br/>' +
+          'Est. Total: <b style="color:var(--gold);">MVR ' + Number(req.estimatedTotal || 0).toLocaleString() + '</b> · Deposit: <b>MVR ' + Number(req.deposit || 500) + '</b>' +
+          (req.pickupNotes ? '<br/>Notes: ' + esc(req.pickupNotes) : '') +
+        '</div>' +
+        (isPend ? '<div class="card-actions">' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="confirmBookingRequest(\'' + esc(req.id) + '\')">Confirm &amp; Rent Out</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="rejectBookingRequest(\'' + esc(req.id) + '\')">Reject</button>' +
+        '</div>' : '') +
+      '</div>';
+    }).join("");
+  }
+
+  function confirmBookingRequest(reqId) {
+    var req = (state.bookingRequests || []).find(function(x) { return x.id === reqId; });
+    if (!req) return;
+    var bike = state.bikes.find(function(b) { return b.id === req.bikeId; });
+    if (bike && isBikeActuallyRented(bike)) {
+      alert("This bike currently has an active rental. Check Rentals List first.");
+      return;
+    }
+    db.collection("rentals").add({
+      bikeId: req.bikeId,
+      bikeModel: req.bikeModel || (bike ? bike.model : "Scooter"),
+      bikePlate: req.bikePlate || (bike ? bike.plate : ""),
+      custName: req.custName || "",
+      custPhone: req.custPhone || "",
+      custId: req.custId || "",
+      startTime: req.startTime,
+      expectedReturn: req.expectedReturn,
+      baseFee: Number(req.estimatedTotal || 0),
+      deposit: Number(req.deposit || 500),
+      extensionCount: 0,
+      extensionFeeTotal: 0,
+      lateFee: 0,
+      status: "active",
+      source: "customer_app",
+      bookingRequestId: req.id
+    }).then(function() {
+      if (req.bikeId) db.collection("bikes").doc(req.bikeId).update({ status: "rented" });
+      return db.collection("bookingRequests").doc(reqId).update({
+        status: "confirmed",
+        confirmedAt: new Date().toISOString()
+      });
+    }).catch(function(err) {
+      alert("Confirm error: " + err.message);
+    });
+  }
+
+  function rejectBookingRequest(reqId) {
+    if (!confirm("Reject this booking request?")) return;
+    db.collection("bookingRequests").doc(reqId).update({
+      status: "rejected",
+      rejectedAt: new Date().toISOString()
+    }).catch(function(err) {
+      alert("Reject error: " + err.message);
+    });
+  }
+
+  function renderKycQueue() {
+    var box = document.getElementById("kycQueueList");
+    if (!box) return;
+    var list = (state.kycCustomers || []).slice().sort(function(a, b) {
+      var ap = (a.status || "pending") === "pending" ? 0 : 1;
+      var bp = (b.status || "pending") === "pending" ? 0 : 1;
+      if (ap !== bp) return ap - bp;
+      return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
+    });
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">No customer KYC submissions yet.</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(c) {
+      var st = String(c.status || "pending").toLowerCase();
+      var bCls = st === "approved" ? "badge-avail" : (st === "rejected" ? "badge-overdue" : "badge-active");
+      var imgRow = '';
+      if (c.idPhoto || c.licensePhoto || c.selfiePhoto) {
+        imgRow = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;">' +
+          (c.idPhoto ? '<img src="' + esc(c.idPhoto) + '" style="width:100%;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="ID" />' : '<div class="meta" style="font-size:10px;">No ID img</div>') +
+          (c.licensePhoto ? '<img src="' + esc(c.licensePhoto) + '" style="width:100%;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="License" />' : '<div class="meta" style="font-size:10px;">No Lic img</div>') +
+          (c.selfiePhoto ? '<img src="' + esc(c.selfiePhoto) + '" style="width:100%;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="Selfie" />' : '<div class="meta" style="font-size:10px;">No Selfie</div>') +
+        '</div>';
+      }
+      return '<div class="card ' + (st === "approved" ? "accent-income" : (st === "rejected" ? "accent-expense" : "accent-active")) + '">' +
+        '<div class="card-top">' +
+          '<div><strong>' + esc(c.name || "Customer") + '</strong><div class="meta">Phone: <b>' + esc(c.phone || "-") + '</b> · ID: <b>' + esc(c.idNo || "-") + '</b><br/>License: <b>' + esc(c.licenseNo || "-") + '</b></div></div>' +
+          '<span class="badge ' + bCls + '">' + esc(st) + '</span>' +
+        '</div>' +
+        imgRow +
+        '<div class="card-actions">' +
+          (st !== "approved" ? '<button type="button" class="btn btn-primary btn-sm" onclick="setCustomerKyc(\'' + esc(c.id) + '\', \'approved\')">Approve KYC</button>' : '') +
+          (st !== "rejected" ? '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="setCustomerKyc(\'' + esc(c.id) + '\', \'rejected\')">Reject</button>' : '') +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function setCustomerKyc(docId, newStatus) {
+    db.collection("customers").doc(docId).update({
+      status: newStatus,
+      reviewedAt: new Date().toISOString()
+    }).catch(function(err) {
+      alert("KYC update error: " + err.message);
+    });
   }
 
   function renderCustomersCRM() {
@@ -1262,8 +1562,8 @@ window.onerror = function(msg, url, line) {
       var returnFmt = new Date(r.expectedReturn).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
       var extCount = Number(r.extensionCount || 0);
       var extTotal = Number(r.extensionFeeTotal || 0);
-      return '<div class="card ' + (isAct && late.isLate ? "overdue" : "") + '">' +
-        '<div class="card-top"><div><strong>' + esc(r.bikeModel) + ' (' + esc(r.bikePlate) + ')</strong><div class="meta">Customer: <b>' + esc(r.custName) + '</b> • ' + esc(r.custPhone) + '</div></div>' +
+      return '<div class="card ' + (isAct ? (late.isLate ? "overdue" : "accent-active") : "accent-income") + '">' +
+        '<div class="card-top"><div><strong>' + esc(r.bikeModel) + '</strong><span class="plate-pill">' + esc(r.bikePlate) + '</span><div class="meta">Customer: <b>' + esc(r.custName) + '</b> • ' + esc(r.custPhone) + '</div></div>' +
         '<span class="badge ' + badgeClass + '">' + badgeText + '</span></div>' +
         '<div class="meta">Due Back: <b>' + returnFmt + '</b><br/>Total Rent: <b>MVR ' + r.baseFee + '</b> • Deposit: <b>MVR ' + (r.deposit || 0) + '</b></div>' +
         (extCount > 0 ? '<div class="ext-tag">⏱️ Extended ' + extCount + 'x (+MVR ' + extTotal + ')' + (r.lastExtensionNote ? ' • ' + esc(r.lastExtensionNote) : '') + '</div>' : '') +
@@ -1419,6 +1719,16 @@ window.onerror = function(msg, url, line) {
     else if (action === "extend") openExtendModal(id);
     else if (action === "receipt") openReceiptModal(id);
   });
+  function isBikeActuallyRented(b) {
+    return state.rentals.some(function(r) {
+      return r.status === "active" && (r.bikeId === b.id || (!r.bikeId && b.plate && r.bikePlate === b.plate));
+    });
+  }
+  function setBikeAvailable(bikeId) {
+    db.collection("bikes").doc(bikeId).update({ status: "available" }).catch(function(err) {
+      alert("Error updating bike status: " + err.message);
+    });
+  }
 function openBikeQR(bikeId) {
       var b = state.bikes.find(function(x) { return x.id === bikeId; });
       if (!b) return;
@@ -1528,10 +1838,15 @@ function openBikeQR(bikeId) {
           '<div style="display:flex;gap:3px;">' + dayCells + '</div>' +
         '</div>';
   
+      var hasActiveRental = isBikeActuallyRented(b);
+      var isStuckRented = (!hasActiveRental && b.status && String(b.status).toLowerCase() !== "available");
+      var displayStatus = hasActiveRental ? "rented" : "available";
+      var photoHtml = b.photo ? '<img src="' + esc(b.photo) + '" style="width:100%;height:140px;object-fit:cover;border-radius:10px;margin-bottom:10px;border:1px solid var(--border);" alt="Scooter" />' : '';
       return '<div class="card ' + (isAlert ? "overdue" : "") + '">' +
-        '<div class="card-top"><div><strong>' + esc(b.model) + ' - ' + esc(b.plate) + '</strong>' +
+        photoHtml +
+        '<div class="card-top"><div><strong>' + esc(b.model) + '</strong><span class="plate-pill">' + esc(b.plate) + '</span>' +
         '<div class="meta">Rate: <b>MVR ' + Number(b.dailyRate || 0).toFixed(0) + '/day</b> · Odo: <b>' + odo + ' km</b></div></div>' +
-        '<span class="badge ' + (b.status === "available" ? "badge-avail" : "badge-active") + '">' + esc(b.status || "available") + '</span></div>' +
+        '<span class="badge ' + (displayStatus === "available" ? "badge-avail" : "badge-active") + '">' + esc(displayStatus) + '</span></div>' +
 
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;">' +
           '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + svcColor + ';">' +
@@ -1543,8 +1858,10 @@ function openBikeQR(bikeId) {
         analyticsHtml +
   
         '<div class="card-actions">' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">Edit / Photo</button>' +
           '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeQR(\'' + esc(b.id) + '\')">QR Sticker</button>' +
           '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleBikeMaint(\'' + esc(b.id) + '\')">Service / Docs</button>' +
+          (isStuckRented ? '<button type="button" class="btn btn-primary btn-sm" onclick="setBikeAvailable(\'' + esc(b.id) + '\')">Reset to Available</button>' : '') +
         '</div>' +
 
         '<div id="bike-maint-' + esc(b.id) + '" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #2b3242;">' +
@@ -1640,6 +1957,8 @@ function openBikeQR(bikeId) {
       if (bar) {
         var filters = [
           { id: "ALL", label: "All Ledger" },
+          { id: "INCOME", label: "Income" },
+          { id: "EXPENSES", label: "Expenses" },
           { id: "GENERAL", label: "General" }
         ];
         state.bikes.forEach(function(b) {
@@ -1655,14 +1974,14 @@ function openBikeQR(bikeId) {
 
       var fId = window.selectedLedgerFilter;
       var items = [];
-              if (fId === "ALL") {
+              if (fId === "ALL" || fId === "INCOME") {
           items = items.concat(state.rentals.map(function(r) {
             return {
               id: r.id,
               type: "income",
               bikeId: r.bikeId || "",
               bikePlate: r.bikePlate || "",
-              title: "Rental: " + esc(r.bikeModel) + (r.bikePlate ? " (" + esc(r.bikePlate) + ")" : "") + " — " + esc(r.custName || r.customerName || "Renter"),
+              title: "Rental: " + esc(r.bikeModel) + (r.bikePlate ? ' <span class="plate-pill">' + esc(r.bikePlate) + '</span>' : '') + " — " + esc(r.custName || r.customerName || "Renter"),
               custName: r.custName || r.customerName || "",
               baseFee: Number(r.baseFee || 0),
               lateFee: Number(r.lateFee || 0),
@@ -1675,7 +1994,8 @@ function openBikeQR(bikeId) {
         }
 
       items = items.concat(state.expenses.filter(function(e) {
-        if (fId === "ALL") return true;
+        if (fId === "INCOME") return false;
+        if (fId === "ALL" || fId === "EXPENSES") return true;
         if (fId === "GENERAL") return (!e.bikeId || e.bikeId === "GENERAL");
         if (e.bikeId === fId) return true;
         var bikeObj = state.bikes.find(function(b) { return b.id === fId; });
@@ -1713,9 +2033,9 @@ function openBikeQR(bikeId) {
                 if (isInc) {
           var sVal = i.startTime ? toLocalInput(new Date(i.startTime)) : "";
           var eVal = i.expectedReturn ? toLocalInput(new Date(i.expectedReturn)) : "";
-          var rh = '<div class="card" style="padding:14px;">';
-          rh += '<div onclick="toggleRentalEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">';
-          rh += '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit</span></div></div>';
+          var rh = '<div class="card accent-income" style="padding:14px;">';
+          rh += '<div onclick="toggleRentalEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px;">';
+          rh += '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit <span id="rent-chev-' + esc(i.id) + '" class="edit-chev">▾</span></span></div></div>';
           rh += '<div style="font-weight:700;white-space:nowrap;color:var(--success);">+ MVR ' + i.amount.toFixed(2) + '</div></div>';
           rh += '<div id="rent-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">';
               var rBikeSelOpts = state.bikes.map(function(b) {
@@ -1739,9 +2059,9 @@ function openBikeQR(bikeId) {
         }
 
 
-                var h = '<div class="card" style="padding:14px;">';
-        h += '<div onclick="toggleExpenseEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">';
-        h += '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit</span></div></div>';
+                var h = '<div class="card accent-expense" style="padding:14px;">';
+        h += '<div onclick="toggleExpenseEdit(\'' + esc(i.id) + '\')" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px;">';
+        h += '<div><strong>' + i.title + '</strong><div class="meta">' + new Date(i.date).toLocaleDateString() + ' · <span style="color:var(--gold);">Tap to edit <span id="exp-chev-' + esc(i.id) + '" class="edit-chev">▾</span></span></div></div>';
         h += '<div style="font-weight:700;white-space:nowrap;color:var(--danger);">- MVR ' + i.amount.toFixed(2) + '</div></div>';
         h += '<div id="exp-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">';
         h += '<div class="form-group" style="margin-bottom:8px;"><label>Description</label><input type="text" id="exp-title-' + esc(i.id) + '" value="' + esc(i.rawTitle) + '" /></div>';
@@ -1761,7 +2081,11 @@ function openBikeQR(bikeId) {
     }
   function toggleRentalEdit(id) {
     var box = document.getElementById("rent-edit-" + id);
-    if (box) box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
+    var chev = document.getElementById("rent-chev-" + id);
+    if (!box) return;
+    var opening = (box.style.display === "none" || !box.style.display);
+    box.style.display = opening ? "block" : "none";
+    if (chev) chev.classList.toggle("open", opening);
   }
 
   function saveInlineRental(id) {
@@ -1827,7 +2151,7 @@ function openBikeQR(bikeId) {
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
   function openRentalModal() {
-    var avail = state.bikes.filter(function(b) { return !b.status || String(b.status).toLowerCase() === "available"; });
+    var avail = state.bikes.filter(function(b) { return !isBikeActuallyRented(b); });
     if (!avail.length) { alert("No available bikes right now. Add a bike in the Fleet tab first."); return; }
     document.getElementById("rBike").innerHTML = avail.map(function(b) {
       return '<option value="' + esc(b.id) + '" data-rate="' + b.dailyRate + '">' + esc(b.model) + ' (' + esc(b.plate) + ') — MVR ' + b.dailyRate + '/day</option>';
@@ -1938,8 +2262,11 @@ function openBikeQR(bikeId) {
 
           function toggleExpenseEdit(expId) {
       var box = document.getElementById("exp-edit-" + expId);
+      var chev = document.getElementById("exp-chev-" + expId);
       if (!box) return;
-      box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
+      var opening = (box.style.display === "none" || !box.style.display);
+      box.style.display = opening ? "block" : "none";
+      if (chev) chev.classList.toggle("open", opening);
     }
 
     function saveInlineExpense(expId) {
@@ -2008,10 +2335,36 @@ function openBikeQR(bikeId) {
     });
   }
 
+   function previewBikePhoto(input) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var imgObj = new Image();
+        imgObj.onload = function() {
+          var maxW = 720;
+          var scale = Math.min(1, maxW / imgObj.width);
+          var c = document.createElement("canvas");
+          c.width = Math.round(imgObj.width * scale);
+          c.height = Math.round(imgObj.height * scale);
+          c.getContext("2d").drawImage(imgObj, 0, 0, c.width, c.height);
+          var dataUrl = c.toDataURL("image/jpeg", 0.72);
+          window._pendingBikePhoto = dataUrl;
+          var prev = document.getElementById("bPhotoPreview");
+          if (prev) { prev.src = dataUrl; prev.style.display = "block"; }
+        };
+        imgObj.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
    function openBikeModal(bikeId) {
       var editEl = document.getElementById("bEditId");
       var titleEl = document.getElementById("bikeModalTitle");
       var btnEl = document.getElementById("bikeSaveBtn");
+      var fileEl = document.getElementById("bPhotoFile");
+      var prevEl = document.getElementById("bPhotoPreview");
+      if (fileEl) fileEl.value = "";
       if (bikeId) {
         var b = state.bikes.find(function(x) { return x.id === bikeId; });
         if (!b) return;
@@ -2023,6 +2376,11 @@ function openBikeQR(bikeId) {
         document.getElementById("bRate").value = b.dailyRate || "";
         document.getElementById("bOdo").value = b.odometer || "";
         document.getElementById("bService").value = b.nextServiceOdo || "";
+        window._pendingBikePhoto = b.photo || "";
+        if (prevEl) {
+          if (b.photo) { prevEl.src = b.photo; prevEl.style.display = "block"; }
+          else { prevEl.src = ""; prevEl.style.display = "none"; }
+        }
       } else {
         if (editEl) editEl.value = "";
         if (titleEl) titleEl.textContent = "Add Motorbike";
@@ -2032,6 +2390,8 @@ function openBikeQR(bikeId) {
         document.getElementById("bRate").value = "";
         document.getElementById("bOdo").value = "";
         document.getElementById("bService").value = "";
+        window._pendingBikePhoto = "";
+        if (prevEl) { prevEl.src = ""; prevEl.style.display = "none"; }
       }
       document.getElementById("bikeModal").classList.add("open");
     }
@@ -2053,7 +2413,8 @@ function openBikeQR(bikeId) {
         plate: plate,
         dailyRate: dailyRate,
         odometer: odometer,
-        nextServiceOdo: nextServiceOdo
+        nextServiceOdo: nextServiceOdo,
+        photo: window._pendingBikePhoto || ""
       };
       if (editId) {
         db.collection("bikes").doc(editId).update(payload).catch(function(err) {
@@ -2253,6 +2614,163 @@ function openBikeQR(bikeId) {
     return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
   }
   setInterval(renderAll, 30000);
+
+  function switchTreasurySub(sub) {
+    ["funds", "loans", "savings", "assets"].forEach(function(k) {
+      var el = document.getElementById("tr-" + k);
+      if (el) el.style.display = (k === sub) ? "block" : "none";
+    });
+    var map = { funds: "btnTrFunds", loans: "btnTrLoans", savings: "btnTrSavings", assets: "btnTrAssets" };
+    Object.keys(map).forEach(function(k) {
+      var b = document.getElementById(map[k]);
+      if (b) b.className = "btn btn-sm " + (k === sub ? "btn-primary" : "btn-secondary");
+    });
+    renderTreasury();
+  }
+
+  function renderTreasury() {
+    var totalInc = state.rentals.reduce(function(s, r) { return s + Number(r.baseFee || 0) + Number(r.lateFee || 0); }, 0);
+    var totalExp = state.expenses.reduce(function(s, e) { return s + Number(e.amount || 0); }, 0);
+    var totalCap = (state.capitalItems || []).reduce(function(s, c) { return s + Number(c.amount || 0); }, 0);
+    var totalSav = (state.savingsLog || []).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0);
+    var totalLoanRem = (state.loans || []).reduce(function(s, l) { return s + Math.max(0, Number(l.principal || 0) - Number(l.paid || 0)); }, 0);
+    var totalAssets = (state.assets || []).reduce(function(s, a) { return s + Number(a.value || 0); }, 0);
+    var availCash = (totalInc + totalCap) - totalExp - totalSav;
+
+    var ov = document.getElementById("treasuryOverviewCards");
+    if (ov) {
+      ov.innerHTML =
+        '<div class="stats-grid">' +
+          '<div class="stat-card"><div class="stat-label">Available Cash</div><div class="stat-val gold">MVR ' + availCash.toLocaleString(undefined, {maximumFractionDigits:0}) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Total Capital</div><div class="stat-val">MVR ' + totalCap.toLocaleString(undefined, {maximumFractionDigits:0}) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Loans Remaining</div><div class="stat-val danger">MVR ' + totalLoanRem.toLocaleString(undefined, {maximumFractionDigits:0}) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Savings + Assets</div><div class="stat-val" style="color:var(--success);">MVR ' + (totalSav + totalAssets).toLocaleString(undefined, {maximumFractionDigits:0}) + '</div></div>' +
+        '</div>';
+    }
+
+    var capBox = document.getElementById("treasuryCapitalList");
+    if (capBox) {
+      capBox.innerHTML = !(state.capitalItems || []).length
+        ? '<div class="meta">No capital injections logged yet.</div>'
+        : state.capitalItems.map(function(c) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">' +
+              '<div><b>' + esc(c.label || "Capital") + '</b><div class="meta" style="margin:0;font-size:11px;">' + (c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "") + '</div></div>' +
+              '<div style="display:flex;align-items:center;gap:8px;"><b style="color:var(--success);">+ MVR ' + Number(c.amount || 0).toLocaleString() + '</b>' +
+              '<button type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;color:var(--danger);" onclick="deleteTreasuryDoc(\'capitalItems\',\'' + esc(c.id) + '\')">✕</button></div>' +
+            '</div>';
+          }).join("");
+    }
+
+    var lnBox = document.getElementById("treasuryLoansList");
+    if (lnBox) {
+      lnBox.innerHTML = !(state.loans || []).length
+        ? '<div class="empty">No active loans recorded.</div>'
+        : state.loans.map(function(l) {
+            var prin = Number(l.principal || 0);
+            var paid = Number(l.paid || 0);
+            var rem = Math.max(0, prin - paid);
+            var pct = prin > 0 ? Math.min(100, Math.round((paid / prin) * 100)) : 0;
+            return '<div class="card ' + (rem === 0 ? "accent-income" : "accent-expense") + '">' +
+              '<div class="card-top"><div><strong>' + esc(l.lender || "Loan") + '</strong>' +
+              '<div class="meta">Principal: MVR ' + prin.toLocaleString() + ' · Paid: MVR ' + paid.toLocaleString() + (l.note ? ' · ' + esc(l.note) : '') + '</div></div>' +
+              '<span class="badge ' + (rem === 0 ? "badge-avail" : "badge-overdue") + '">' + (rem === 0 ? "Paid Off" : "MVR " + rem.toLocaleString() + " left") + '</span></div>' +
+              '<div style="height:6px;background:#0b0e14;border-radius:999px;overflow:hidden;margin-top:8px;"><div style="width:' + pct + '%;height:100%;background:var(--gold);"></div></div>' +
+              '<div class="card-actions">' +
+                (rem > 0 ? '<button type="button" class="btn btn-primary btn-sm" onclick="payLoanInstallment(\'' + esc(l.id) + '\')">+ Record Payment</button>' : '') +
+                '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="deleteTreasuryDoc(\'loans\',\'' + esc(l.id) + '\')">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join("");
+    }
+
+    var savTotEl = document.getElementById("trSavingsTotal");
+    if (savTotEl) savTotEl.textContent = "MVR " + totalSav.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+    var savBox = document.getElementById("treasurySavingsList");
+    if (savBox) {
+      savBox.innerHTML = !(state.savingsLog || []).length
+        ? '<div class="meta">No savings deposits recorded yet.</div>'
+        : state.savingsLog.map(function(s) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">' +
+              '<div><b>' + esc(s.note || "Savings Transfer") + '</b><div class="meta" style="margin:0;font-size:11px;">' + (s.createdAt ? new Date(s.createdAt).toLocaleDateString() : "") + '</div></div>' +
+              '<div style="display:flex;align-items:center;gap:8px;"><b style="color:var(--gold);">MVR ' + Number(s.amount || 0).toLocaleString() + '</b>' +
+              '<button type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;color:var(--danger);" onclick="deleteTreasuryDoc(\'savingsLog\',\'' + esc(s.id) + '\')">✕</button></div>' +
+            '</div>';
+          }).join("");
+    }
+
+    var asSum = document.getElementById("treasuryAssetsSummary");
+    if (asSum) {
+      asSum.innerHTML = '<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0;">' +
+        '<span class="meta" style="margin:0;">Total Non-Bike Assets (' + (state.assets || []).length + ')</span>' +
+        '<strong style="color:var(--gold);">MVR ' + totalAssets.toLocaleString() + '</strong></div>';
+    }
+    var asBox = document.getElementById("treasuryAssetsList");
+    if (asBox) {
+      asBox.innerHTML = !(state.assets || []).length
+        ? '<div class="empty">No assets registered yet.</div>'
+        : state.assets.map(function(a) {
+            return '<div class="card accent-active">' +
+              '<div class="card-top"><div><strong>' + esc(a.name) + '</strong>' +
+              '<div class="meta">' + esc(a.category || "Asset") + ' · Qty: <b>' + Number(a.qty || 1) + '</b></div></div>' +
+              '<strong style="color:var(--gold);">MVR ' + Number(a.value || 0).toLocaleString() + '</strong></div>' +
+              '<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="deleteTreasuryDoc(\'assets\',\'' + esc(a.id) + '\')">Remove</button></div>' +
+            '</div>';
+          }).join("");
+    }
+  }
+
+  function addTreasuryCapital() {
+    var label = prompt("Partner / Capital Source Name:", "Owner Capital");
+    if (!label) return;
+    var amt = Number(prompt("Amount (MVR):", "10000") || 0);
+    if (!amt || amt <= 0) return;
+    db.collection("capitalItems").add({ label: label.trim(), amount: amt, createdAt: new Date().toISOString() });
+  }
+
+  function addBusinessLoan() {
+    var lender = document.getElementById("lnLender").value.trim();
+    var principal = Number(document.getElementById("lnPrincipal").value || 0);
+    var paid = Number(document.getElementById("lnPaid").value || 0);
+    var note = document.getElementById("lnNote").value.trim();
+    if (!lender || principal <= 0) { alert("Enter lender and principal amount."); return; }
+    db.collection("loans").add({ lender: lender, principal: principal, paid: paid, note: note, createdAt: new Date().toISOString() });
+    document.getElementById("lnLender").value = "";
+    document.getElementById("lnPrincipal").value = "";
+    document.getElementById("lnPaid").value = "";
+    document.getElementById("lnNote").value = "";
+  }
+
+  function payLoanInstallment(loanId) {
+    var l = (state.loans || []).find(function(x) { return x.id === loanId; });
+    if (!l) return;
+    var amt = Number(prompt("Payment amount (MVR) for " + l.lender + ":", "2500") || 0);
+    if (!amt || amt <= 0) return;
+    db.collection("loans").doc(loanId).update({ paid: Number(l.paid || 0) + amt });
+  }
+
+  function addTreasurySaving() {
+    var amt = Number(prompt("Amount to deposit to Savings (MVR):", "2000") || 0);
+    if (!amt || amt <= 0) return;
+    var note = prompt("Note (optional):", "Monthly Reserve") || "Savings Deposit";
+    db.collection("savingsLog").add({ amount: amt, note: note.trim(), createdAt: new Date().toISOString() });
+  }
+
+  function addBusinessAsset() {
+    var name = document.getElementById("asName").value.trim();
+    var category = document.getElementById("asCategory").value;
+    var qty = Number(document.getElementById("asQty").value || 1);
+    var value = Number(document.getElementById("asValue").value || 0);
+    if (!name || value < 0) { alert("Enter asset name and value."); return; }
+    db.collection("assets").add({ name: name, category: category, qty: qty, value: value, createdAt: new Date().toISOString() });
+    document.getElementById("asName").value = "";
+    document.getElementById("asValue").value = "";
+  }
+
+  function deleteTreasuryDoc(coll, id) {
+    if (!confirm("Delete this entry?")) return;
+    db.collection(coll).doc(id).delete().catch(function(err) { alert("Delete error: " + err.message); });
+  }
+
 </script>
 </body>
 </html>
