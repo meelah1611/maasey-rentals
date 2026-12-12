@@ -781,7 +781,7 @@ window.onerror = function(msg, url, line) {
 
     db.collection("bikes").onSnapshot(function(snap) {
       setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
-      state.bikes = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
+      state.bikes = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); });
       renderAll();
     }, function(err) {
       setSyncBadge("● Sync Error: " + err.code, "err");
@@ -789,13 +789,13 @@ window.onerror = function(msg, url, line) {
 
     db.collection("rentals").onSnapshot(function(snap) {
       setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
-      state.rentals = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); })
+      state.rentals = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
         .sort(function(a, b) { return new Date(b.startTime) - new Date(a.startTime); });
       renderAll();
     });
 
     db.collection("expenses").onSnapshot(function(snap) {
-      state.expenses = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); })
+      state.expenses = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
         .sort(function(a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
       renderAll();
     });
@@ -1660,7 +1660,9 @@ function openBikeQR(bikeId) {
             return {
               id: r.id,
               type: "income",
-              title: "Rental: " + esc(r.bikeModel) + " (" + esc(r.custName || r.customerName || "Renter") + ")",
+              bikeId: r.bikeId || "",
+              bikePlate: r.bikePlate || "",
+              title: "Rental: " + esc(r.bikeModel) + (r.bikePlate ? " (" + esc(r.bikePlate) + ")" : "") + " — " + esc(r.custName || r.customerName || "Renter"),
               custName: r.custName || r.customerName || "",
               baseFee: Number(r.baseFee || 0),
               lateFee: Number(r.lateFee || 0),
@@ -1717,7 +1719,7 @@ function openBikeQR(bikeId) {
           rh += '<div style="font-weight:700;white-space:nowrap;color:var(--success);">+ MVR ' + i.amount.toFixed(2) + '</div></div>';
           rh += '<div id="rent-edit-' + esc(i.id) + '" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2b3242;">';
               var rBikeSelOpts = state.bikes.map(function(b) {
-       var selAttr = (b.id === i.bikeId) ? ' selected' : '';
+       var selAttr = (b.id === i.bikeId || (!i.bikeId && i.bikePlate && b.plate === i.bikePlate)) ? ' selected' : '';
        return '<option value="' + esc(b.id) + '"' + selAttr + '>' + esc(b.model) + ' (' + esc(b.plate) + ')</option>';
      }).join("");
      rh += '<div class="form-group" style="margin-bottom:6px;"><label>Assigned Bike / Scooter</label><select id="rent-bike-' + esc(i.id) + '">' + rBikeSelOpts + '</select></div>';
@@ -1792,7 +1794,13 @@ function openBikeQR(bikeId) {
       updates.expectedReturn = endIso;
       updates.endTime = endIso;
     }
-    db.collection("rentals").doc(id).update(updates).catch(function(err) {
+    var existingRental = state.rentals.find(function(x) { return x.id === id; });
+    db.collection("rentals").doc(id).update(updates).then(function() {
+      if (existingRental && existingRental.status === "active" && updates.bikeId && existingRental.bikeId !== updates.bikeId) {
+        if (existingRental.bikeId) db.collection("bikes").doc(existingRental.bikeId).update({ status: "available" });
+        db.collection("bikes").doc(updates.bikeId).update({ status: "rented" });
+      }
+    }).catch(function(err) {
       alert("Error updating rental: " + err.message);
     });
   }
@@ -1819,7 +1827,7 @@ function openBikeQR(bikeId) {
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
   function openRentalModal() {
-    var avail = state.bikes.filter(function(b) { return b.status === "available"; });
+    var avail = state.bikes.filter(function(b) { return !b.status || String(b.status).toLowerCase() === "available"; });
     if (!avail.length) { alert("No available bikes right now. Add a bike in the Fleet tab first."); return; }
     document.getElementById("rBike").innerHTML = avail.map(function(b) {
       return '<option value="' + esc(b.id) + '" data-rate="' + b.dailyRate + '">' + esc(b.model) + ' (' + esc(b.plate) + ') — MVR ' + b.dailyRate + '/day</option>';

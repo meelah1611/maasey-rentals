@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MaaSeY RenTals — Official Vehicle Verification</title>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #0b0d12; color: #f8fafc; padding: 18px; display: flex; justify-content: center; }
@@ -72,10 +72,16 @@
     } else {
       Promise.all([
         db.collection("bikes").doc(bikeId).get(),
-        db.collection("rentals").where("bikeId", "==", bikeId).get()
+        db.collection("rentals").where("bikeId", "==", bikeId).get(),
+        db.collection("config").doc("main").get().catch(function() { return { exists: false }; })
       ]).then(function(res) {
         var bikeDoc = res[0];
         var rentalSnap = res[1];
+        var cfgDoc = res[2];
+        var cfg = (cfgDoc && cfgDoc.exists) ? cfgDoc.data() : {};
+        var bizName = cfg.bizName || "MaaSeY RenTals";
+        var rawPhone = String(cfg.bizPhone || "7380308").replace(/[^\d+]/g, "");
+        var telHref = rawPhone.indexOf("+") === 0 ? rawPhone : (rawPhone.length === 7 ? "+960" + rawPhone : rawPhone);
 
         if (!bikeDoc.exists) {
           box.innerHTML = '<div class="card" style="color:#ef4444;text-align:center;">Vehicle record not found.</div>';
@@ -87,13 +93,17 @@
         rentalSnap.forEach(function(d) {
           var r = d.data();
           r.id = d.id;
-          if (r.status === "active" || r.status === "rented" || !r.returnedAt) {
-            activeRental = r;
+          if (r.status === "active" || r.status === "rented") {
+            if (!activeRental || String(r.startTime || "") > String(activeRental.startTime || "")) {
+              activeRental = r;
+            }
           }
         });
 
         var html = "";
         if (activeRental) {
+          var renterName = activeRental.custName || activeRental.customerName || activeRental.renterName || "-";
+          var validUntil = activeRental.expectedReturn || activeRental.endTime || "";
           html += '<div class="status-box status-rented">' +
             '<div class="status-badge">✓ VEHICLE IS RENTED</div>' +
             '<div style="font-size:13px;color:#cbd5e1;margin-top:8px;">Authorized Commercial Rental Active</div>' +
@@ -101,10 +111,10 @@
 
           html += '<div class="card">' +
             '<div class="sec-title">Rental Authorization</div>' +
-            '<div class="row"><span class="lbl">Authorized Renter</span><span class="val">' + esc(activeRental.customerName || activeRental.renterName) + '</span></div>' +
+            '<div class="row"><span class="lbl">Authorized Renter</span><span class="val">' + esc(renterName) + '</span></div>' +
             '<div class="row"><span class="lbl">KYC / ID Status</span><span class="val" style="color:#10b981;">Verified on Company File</span></div>' +
             '<div class="row"><span class="lbl">Rental Start</span><span class="val">' + (activeRental.startTime ? new Date(activeRental.startTime).toLocaleString() : "-") + '</span></div>' +
-            '<div class="row"><span class="lbl">Valid Until</span><span class="val" style="color:#10b981;">' + (activeRental.endTime ? new Date(activeRental.endTime).toLocaleString() : "-") + '</span></div>' +
+            '<div class="row"><span class="lbl">Valid Until</span><span class="val" style="color:#10b981;">' + (validUntil ? new Date(validUntil).toLocaleString() : "-") + '</span></div>' +
           '</div>';
         } else {
           html += '<div class="status-box status-unrented">' +
@@ -115,11 +125,11 @@
 
         html += '<div class="card">' +
           '<div class="sec-title">Registered Company &amp; Vehicle Info</div>' +
-          '<div class="row"><span class="lbl">Company</span><span class="val">MaaSeY RenTals</span></div>' +
+          '<div class="row"><span class="lbl">Company</span><span class="val">' + esc(bizName) + '</span></div>' +
           '<div class="row"><span class="lbl">Location</span><span class="val">Hulhumalé, Maldives</span></div>' +
           '<div class="row"><span class="lbl">Bike Model</span><span class="val">' + esc(bike.model) + '</span></div>' +
           '<div class="row"><span class="lbl">Plate Number</span><span class="val" style="color:#d4af37;">' + esc(bike.plate) + '</span></div>' +
-          '<a class="call-btn" href="tel:+9607000000">Call Fleet Manager to Verify</a>' +
+          '<a class="call-btn" href="tel:' + esc(telHref) + '">Call Fleet Manager to Verify</a>' +
         '</div>';
 
         box.innerHTML = html;
