@@ -6,7 +6,11 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>FleetLedger — MaaSeY RenTals</title>
+    <title>FleetLedger — MaaSeY RenTals</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0d12" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -330,9 +334,174 @@
       transition: width 0.4s ease;
     }
     
+    /* --- ANIMATED LAUNCH SPLASH LOGO (ADMIN) --- */
+    #splashScreen {
+      position: fixed; inset: 0; z-index: 999999;
+      background: radial-gradient(circle at 50% 45%, #171a24 0%, #0b0d12 68%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #splashScreen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    #splashScreen .splash-stage {
+      position: relative; width: 240px; height: 240px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #splashScreen .splash-aura {
+      position: absolute; width: 195px; height: 195px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(234, 179, 8, 0.28) 0%, rgba(234, 179, 8, 0.06) 55%, transparent 72%);
+      opacity: 0; transform: scale(0.35);
+      animation: splashAuraPop 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards,
+                 splashAuraBreathe 3.4s ease-in-out 2.6s infinite;
+    }
+    #splashScreen .splash-pulse-ring {
+      position: absolute; width: 168px; height: 168px; border-radius: 50%;
+      border: 1.5px solid rgba(234, 179, 8, 0.55);
+      opacity: 0; transform: scale(0.72);
+      animation: splashRingExpand 1.7s cubic-bezier(0.16, 1, 0.3, 1) 1.75s forwards;
+    }
+    #splashScreen svg.splash-emblem {
+      width: 210px; height: 210px; overflow: visible;
+      filter: drop-shadow(0 10px 28px rgba(234, 179, 8, 0.22));
+    }
+    #splashScreen .crest-outline {
+      stroke-dasharray: 520; stroke-dashoffset: 520;
+      animation: splashDrawStroke 1.5s cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards;
+    }
+    #splashScreen .inner-arc {
+      stroke-dasharray: 370; stroke-dashoffset: 370;
+      animation: splashDrawStroke 1.35s cubic-bezier(0.65, 0, 0.35, 1) 0.65s forwards;
+    }
+    #splashScreen .m-crown {
+      opacity: 0; transform-origin: 110px 66px;
+      transform: translateY(12px) scale(0.86);
+      animation: splashFadePop 0.95s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards;
+    }
+    #splashScreen .admin-badge {
+      opacity: 0; transform-origin: 110px 176px;
+      transform: translateY(8px) scale(0.9);
+      animation: splashFadePop 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
+    }
+    #splashScreen .bike-group {
+      opacity: 0; transform: translateX(-34px) scale(0.92);
+      transform-origin: 110px 112px;
+      animation: splashBikeGlide 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.55s forwards,
+                 splashBikeRide 0.95s ease-in-out 1.65s infinite;
+    }
+    #splashScreen .streak { stroke-dasharray: 60; stroke-dashoffset: 60; opacity: 0; }
+    #splashScreen .streak-1 { animation: splashStreakZip 0.85s ease-out 0.9s infinite; }
+    #splashScreen .streak-2 { animation: splashStreakZip 0.85s ease-out 1.1s infinite; }
+    #splashScreen .streak-3 { animation: splashStreakZip 0.85s ease-out 1.3s infinite; }
+    #splashScreen .headlight-beam {
+      opacity: 0; transform-origin: 154px 90px;
+      animation: splashBeamFlash 1.4s ease-in-out 1.2s infinite;
+    }
+    #splashScreen .shimmer-rect {
+      transform: translateX(-240px);
+      animation: splashShimmerSweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) 1.4s infinite;
+    }
+    @keyframes splashDrawStroke { to { stroke-dashoffset: 0; } }
+    @keyframes splashAuraPop { to { opacity: 1; transform: scale(1); } }
+    @keyframes splashAuraBreathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.09); opacity: 1; } }
+    @keyframes splashRingExpand { 0% { opacity: 0.78; transform: scale(0.72); } 100% { opacity: 0; transform: scale(1.42); } }
+    @keyframes splashFadePop { to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes splashBikeGlide {
+      0% { opacity: 0; transform: translateX(-34px) scale(0.92); }
+      72% { opacity: 1; transform: translateX(3px) scale(1.01); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes splashBikeRide {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-2.5px) rotate(-0.8deg); }
+    }
+    @keyframes splashStreakZip {
+      0% { opacity: 0; stroke-dashoffset: 60; }
+      35% { opacity: 0.95; }
+      100% { opacity: 0; stroke-dashoffset: -12; }
+    }
+    @keyframes splashBeamFlash {
+      0%, 100% { opacity: 0.28; transform: scaleX(0.96); }
+      50% { opacity: 0.72; transform: scaleX(1.06); }
+    }
+    @keyframes splashShimmerSweep {
+      0% { transform: translateX(-240px); }
+      55%, 100% { transform: translateX(260px); }
+    }
+    .chat-box { display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto; padding:10px; background:#0b0d12; border:1px solid var(--border); border-radius:12px; margin-bottom:10px; }
+    .chat-msg { max-width:82%; padding:8px 11px; border-radius:12px; font-size:13px; line-height:1.4; word-break:break-word; white-space:pre-wrap; }
+    .chat-msg.me { align-self:flex-end; background:rgba(234,179,8,0.18); border:1px solid rgba(234,179,8,0.4); color:#fef9c3; }
+    .chat-msg.them { align-self:flex-start; background:#1c222e; border:1px solid var(--border); color:#f3f4f6; }
+    .chat-meta { font-size:10px; color:var(--muted); margin-top:3px; }
   </style>
 </head>
 <body>
+
+<div id="splashScreen" onclick="this.classList.add('hide')">
+  <div class="splash-stage">
+    <div class="splash-aura"></div>
+    <div class="splash-pulse-ring"></div>
+    <svg class="splash-emblem" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" aria-label="Admin Launch Emblem">
+      <defs>
+        <linearGradient id="splashGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a" />
+          <stop offset="45%" stop-color="#eab308" />
+          <stop offset="100%" stop-color="#b45309" />
+        </linearGradient>
+        <linearGradient id="splashCrestFill" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#171b26" />
+          <stop offset="100%" stop-color="#0b0d12" />
+        </linearGradient>
+        <linearGradient id="splashBeamGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#eab308" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="splashShimmerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="50%" stop-color="#fef9c3" stop-opacity="0.42" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+        <clipPath id="splashCrestClip">
+          <path d="M110 20 L182 52 C186 54 188 58 188 62 L188 118 C188 154 152 180 110 194 C68 180 32 154 32 118 L32 62 C32 58 34 54 38 52 Z" />
+        </clipPath>
+      </defs>
+      <path d="M110 20 L182 52 C186 54 188 58 188 62 L188 118 C188 154 152 180 110 194 C68 180 32 154 32 118 L32 62 C32 58 34 54 38 52 Z"
+            fill="url(#splashCrestFill)" />
+      <path class="crest-outline"
+            d="M110 20 L182 52 C186 54 188 58 188 62 L188 118 C188 154 152 180 110 194 C68 180 32 154 32 118 L32 62 C32 58 34 54 38 52 Z"
+            fill="none" stroke="url(#splashGoldGrad)" stroke-width="3.5" stroke-linejoin="round" />
+      <circle class="inner-arc" cx="110" cy="108" r="56"
+              fill="none" stroke="rgba(234, 179, 8, 0.24)" stroke-width="1.5" stroke-dasharray="370" />
+      <path class="m-crown"
+            d="M74 70 L92 52 L110 66 L128 52 L146 70"
+            fill="none" stroke="url(#splashGoldGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+      <g stroke="url(#splashGoldGrad)" stroke-linecap="round">
+        <line class="streak streak-1" x1="48" y1="104" x2="74" y2="104" stroke-width="2.4" />
+        <line class="streak streak-2" x1="42" y1="114" x2="70" y2="114" stroke-width="2" />
+        <line class="streak streak-3" x1="52" y1="124" x2="72" y2="124" stroke-width="1.8" />
+      </g>
+      <polygon class="headlight-beam" points="154,90 184,78 184,104" fill="url(#splashBeamGrad)" clip-path="url(#splashCrestClip)" />
+      <g class="bike-group">
+        <circle cx="80" cy="136" r="14.5" fill="#0b0d12" stroke="url(#splashGoldGrad)" stroke-width="4" />
+        <circle cx="80" cy="136" r="4.8" fill="url(#splashGoldGrad)" />
+        <circle cx="144" cy="136" r="14.5" fill="#0b0d12" stroke="url(#splashGoldGrad)" stroke-width="4" />
+        <circle cx="144" cy="136" r="4.8" fill="url(#splashGoldGrad)" />
+        <path d="M72 120 L96 120 C104 120 110 126 118 126 L130 126 L138 96 L148 86 L136 80 L128 80 L132 89 L122 112 L104 112 C96 106 84 106 72 112 Z"
+              fill="url(#splashGoldGrad)" />
+        <path d="M76 109 C86 104 98 104 108 110"
+              fill="none" stroke="#0b0d12" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="138" y1="100" x2="144" y2="136" stroke="url(#splashGoldGrad)" stroke-width="4.2" stroke-linecap="round" />
+        <circle cx="147" cy="90" r="3.2" fill="#fef9c3" />
+      </g>
+      <g class="admin-badge">
+        <rect x="66" y="164" width="88" height="24" rx="12" fill="url(#splashGoldGrad)" stroke="#0b0d12" stroke-width="2.5" />
+        <text x="110" y="180.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="900" letter-spacing="2.2" fill="#0b0d12">ADMIN</text>
+      </g>
+      <g clip-path="url(#splashCrestClip)">
+        <rect class="shimmer-rect" x="0" y="0" width="90" height="220"
+              transform="skewX(-22)" fill="url(#splashShimmerGrad)" />
+      </g>
+    </svg>
+  </div>
+</div>
 
 <div id="printInvoiceArea"></div>
 
@@ -362,11 +531,17 @@
 </div>
 
 <header>
-  <div class="brand">
-    <h1>MaaSeY RenTals</h1>
-    <span>FleetLedger v2.2 • 7380308</span>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <img src="icon.svg" alt="Admin Logo" style="width:36px;height:36px;border-radius:10px;border:1px solid rgba(234,179,8,0.35);flex-shrink:0;" />
+    <div class="brand">
+      <h1>MaaSeY RenTals</h1>
+      <span>FleetLedger v2.2 • 7380308</span>
+    </div>
   </div>
-  <div id="syncStatus" class="sync-pill">● Connecting...</div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <button type="button" id="btnNotifEnable" onclick="enableAppNotifications()" style="background:rgba(234,179,8,0.12);color:var(--gold);border:1px solid rgba(234,179,8,0.35);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;">🔔 Alerts</button>
+    <div id="syncStatus" class="sync-pill">● Connecting...</div>
+  </div>
 </header>
 
 <div class="container">
@@ -501,13 +676,53 @@
       <div class="section-title">Active & Recent Rentals</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="openRentalModal()">+ New Rental</button>
     </div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px;">
         <button type="button" id="btnSubRentals" class="btn btn-primary btn-sm" onclick="toggleRentalsSubView('rentals')">Rentals</button>
         <button type="button" id="btnSubRequests" class="btn btn-secondary btn-sm" onclick="toggleRentalsSubView('requests')">Requests</button>
+        <button type="button" id="btnSubMessages" class="btn btn-secondary btn-sm" onclick="toggleRentalsSubView('messages')">Messages</button>
         <button type="button" id="btnSubKyc" class="btn btn-secondary btn-sm" onclick="toggleRentalsSubView('kyc')">KYC</button>
         <button type="button" id="btnSubCustomers" class="btn btn-secondary btn-sm" onclick="toggleRentalsSubView('customers')">CRM</button>
       </div>
       <div id="requestsWrap" style="display:none;"><div id="bookingRequestsList"></div></div>
+      <div id="messagesWrap" style="display:none;">
+        <div id="adminChatList"></div>
+        <div id="adminChatWindow" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeAdminChatWindow()">← All Chats</button>
+            <span id="adminChatStatusPill" class="badge">Pending</span>
+          </div>
+          <div class="card" style="padding:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div id="adminChatTitle" style="font-size:14px;font-weight:700;color:var(--gold);margin-bottom:2px;"></div>
+                <div id="adminChatSub" class="meta" style="margin-bottom:8px;"></div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                <button type="button" id="adminChatLicBtn" class="btn btn-secondary btn-sm" onclick="toggleAdminChatLicense()">🪪 License</button>
+                <button type="button" id="adminChatPayBtn" class="btn btn-primary btn-sm" onclick="confirmBookingPayment()">✓ Confirm Payment</button>
+              </div>
+            </div>
+            <div id="adminChatPayBadge" style="display:none;margin-bottom:8px;padding:6px 10px;border-radius:8px;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.35);color:#4ade80;font-size:12px;font-weight:700;text-align:center;">Payment Confirmed ✓</div>
+            <div id="adminChatLicenseBox" style="display:none;margin-bottom:10px;padding:10px;border-radius:10px;background:#0b0d12;border:1px solid var(--border);font-size:12px;"></div>
+            <div id="adminChatMsgs" class="chat-box"></div>
+            <div id="adminChatLockedBanner" style="display:none;padding:10px;border-radius:10px;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.28);color:var(--gold);text-align:center;font-size:12px;">
+              <div id="adminChatLockedText" style="margin-bottom:8px;">Approve this booking to unlock chat with the customer.</div>
+              <button type="button" id="adminChatQuickApproveBtn" class="btn btn-primary btn-sm" onclick="approveBookingForChat()">Approve &amp; Unlock Chat</button>
+            </div>
+            <div id="adminChatAttachPreview" style="display:none;align-items:center;gap:8px;margin-bottom:8px;padding:6px 8px;background:#0b0d12;border:1px solid var(--border);border-radius:10px;">
+              <img id="adminChatAttachImg" style="width:44px;height:44px;object-fit:cover;border-radius:6px;" />
+              <span style="flex:1;font-size:12px;color:var(--muted);">Attachment ready</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearAdminChatAttach()">✕</button>
+            </div>
+            <div id="adminChatInputRow" style="display:flex;gap:6px;align-items:center;">
+              <input type="file" id="adminChatFile" accept="image/*" style="display:none;" onchange="handleAdminChatFile(this)" />
+              <button type="button" class="btn btn-secondary btn-sm" title="Attach image" onclick="document.getElementById('adminChatFile').click()">📎</button>
+              <input type="text" id="adminChatInput" placeholder="Reply or attach image..." onkeydown="if(event.key==='Enter')sendAdminChatMsg()" style="flex:1;" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="sendAdminChatMsg()">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div id="kycWrap" style="display:none;"><div id="kycQueueList"></div></div>
       <div id="customersCrmWrap" style="display:none;">
         <div class="form-group" style="margin-bottom:10px;">
@@ -537,7 +752,8 @@
         <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="exportFullBackupJSON()">Backup JSON</button>
              </div>
     
-    <div id="bikeFinanceSummary" style="margin-bottom:14px;"></div>
+    <button type="button" class="btn btn-secondary btn-sm btn-block" style="margin-bottom:10px;justify-content:space-between;" onclick="var el=document.getElementById('bikeFinanceSummary');var op=el.style.display==='none';el.style.display=op?'block':'none';this.querySelector('span').textContent=op?'▲':'▾';">Per-Bike Financial Breakdown <span>▾</span></button>
+    <div id="bikeFinanceSummary" style="display:none;margin-bottom:14px;"></div>
 
     <div id="ledgerList"></div>
   </div>
@@ -567,7 +783,8 @@
 
     <!-- LOANS -->
     <div id="tr-loans" style="display:none;">
-      <div class="card">
+      <button type="button" class="btn btn-primary btn-sm btn-block" style="margin-bottom:10px;" onclick="var f=document.getElementById('addLoanFormCard');f.style.display=f.style.display==='none'?'block':'none';">+ Add New Loan</button>
+      <div class="card" id="addLoanFormCard" style="display:none;">
         <div style="font-weight:700;color:var(--gold);margin-bottom:10px;">Add Business / Bike Loan</div>
         <div class="row-2" style="margin-bottom:8px;">
           <div class="form-group" style="margin:0;"><label>Lender / Source</label><input type="text" id="lnLender" placeholder="e.g. BML / Partner" /></div>
@@ -598,7 +815,8 @@
 
     <!-- ASSETS -->
     <div id="tr-assets" style="display:none;">
-      <div class="card">
+      <button type="button" class="btn btn-primary btn-sm btn-block" style="margin-bottom:10px;" onclick="var f=document.getElementById('addAssetFormCard');f.style.display=f.style.display==='none'?'block':'none';">+ Register Asset</button>
+      <div class="card" id="addAssetFormCard" style="display:none;">
         <div style="font-weight:700;color:var(--gold);margin-bottom:10px;">Register Business Asset</div>
         <div class="row-2" style="margin-bottom:8px;">
           <div class="form-group" style="margin:0;"><label>Asset Name</label><input type="text" id="asName" placeholder="e.g. Helmets (x4)" /></div>
@@ -632,6 +850,7 @@
         <div class="form-group"><label>Grace Period (Minutes)</label><input type="number" id="setGrace" /></div>
         <div class="form-group"><label>Late Rate (MVR / Hour)</label><input type="number" id="setLateRate" /></div>
       </div>
+      <div class="form-group"><label>Payment / Bank Account Details (Auto-sent on Booking Approval)</label><textarea id="setBankAccount" rows="2" placeholder="e.g., BML MVR: 7730000XXXXXX (MaaSeY RenTals)"></textarea></div>
       <div class="form-group"><label>Partner Access PIN (4 Digits)</label><input type="text" id="setPin" maxlength="4" /></div>
       <button type="button" class="btn btn-primary btn-block" onclick="saveSettings()">Save & Sync Settings</button>
     </div>
@@ -862,7 +1081,7 @@ window.onerror = function(msg, url, line) {
   var db = null;
   var state = {
     bikes: [], rentals: [], expenses: [], bookingRequests: [], kycCustomers: [], loans: [], savingsLog: [], capitalItems: [], assets: [],
-    settings: { bizName: "MaaSeY RenTals", bizPhone: "7380308", graceMinutes: 15, lateRatePerHour: 50, partnerPin: "1234" }
+    settings: { bizName: "MaaSeY RenTals", bizPhone: "7380308", graceMinutes: 15, lateRatePerHour: 50, partnerPin: "1234", bankAccount: "" }
   };
 
   function setSyncBadge(text, mode) {
@@ -879,8 +1098,28 @@ window.onerror = function(msg, url, line) {
     db.collection("config").doc("main").get({ source: "server" }).then(function() {
       setSyncBadge("● Cloud Live", "ok");
     }).catch(function() {});
+    var _adminLoadFlags = {
+      win: document.readyState === "complete",
+      config: false,
+      bikes: false,
+      rentals: false
+    };
+    function hideAdminSplashIfReady(force) {
+      var sp = document.getElementById("splashScreen");
+      if (!sp || sp.classList.contains("hide")) return;
+      if (force || (_adminLoadFlags.win && _adminLoadFlags.config && _adminLoadFlags.bikes && _adminLoadFlags.rentals)) {
+        sp.classList.add("hide");
+      }
+    }
+    if (!_adminLoadFlags.win) {
+      window.addEventListener("load", function() {
+        _adminLoadFlags.win = true;
+        hideAdminSplashIfReady(false);
+      });
+    }
+    setTimeout(function() { hideAdminSplashIfReady(true); }, 9000);
+
     db.collection("config").doc("main").onSnapshot(function(snap) {
-  
       setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
       if (snap.exists) {
         state.settings = Object.assign({}, state.settings, snap.data());
@@ -891,16 +1130,24 @@ window.onerror = function(msg, url, line) {
       }
       populateSettingsForm();
       renderAll();
+      _adminLoadFlags.config = true;
+      hideAdminSplashIfReady(false);
     }, function(err) {
       setSyncBadge("● Sync Error: " + err.code, "err");
+      _adminLoadFlags.config = true;
+      hideAdminSplashIfReady(false);
     });
 
     db.collection("bikes").onSnapshot(function(snap) {
       setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
       state.bikes = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); });
       renderAll();
+      _adminLoadFlags.bikes = true;
+      hideAdminSplashIfReady(false);
     }, function(err) {
       setSyncBadge("● Sync Error: " + err.code, "err");
+      _adminLoadFlags.bikes = true;
+      hideAdminSplashIfReady(false);
     });
 
     db.collection("rentals").onSnapshot(function(snap) {
@@ -908,6 +1155,11 @@ window.onerror = function(msg, url, line) {
       state.rentals = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
         .sort(function(a, b) { return new Date(b.startTime) - new Date(a.startTime); });
       renderAll();
+      _adminLoadFlags.rentals = true;
+      hideAdminSplashIfReady(false);
+    }, function() {
+      _adminLoadFlags.rentals = true;
+      hideAdminSplashIfReady(false);
     });
 
     db.collection("expenses").onSnapshot(function(snap) {
@@ -916,14 +1168,108 @@ window.onerror = function(msg, url, line) {
       renderAll();
     });
 
+    var _notifEnabled = localStorage.getItem("maasey_notif_on") !== "0";
+    var _notifIdCounter = 100;
+    function getCapLocalNotif() {
+      return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    }
+    function updateNotifBtn() {
+      var btn = document.getElementById("btnNotifEnable");
+      if (!btn) return;
+      var cap = getCapLocalNotif();
+      var granted = cap ? _notifEnabled : (typeof Notification !== "undefined" && Notification.permission === "granted" && _notifEnabled);
+      btn.textContent = granted ? "🔔 On" : "🔔 Alerts";
+      btn.style.opacity = granted ? "0.95" : "0.75";
+    }
+    function enableAppNotifications() {
+      _notifEnabled = true;
+      localStorage.setItem("maasey_notif_on", "1");
+      var cap = getCapLocalNotif();
+      if (cap) {
+        cap.requestPermissions().then(function() {
+          if (cap.createChannel) {
+            cap.createChannel({ id: "maasey-alerts", name: "MaaSeY Alerts", importance: 5, sound: "default", vibration: true }).catch(function(){});
+          }
+          updateNotifBtn();
+          sendAppNotification("Alerts Enabled", "You will receive live booking & KYC alerts.");
+        }).catch(function(){});
+      } else if (typeof Notification !== "undefined") {
+        Notification.requestPermission().then(function(p) {
+          updateNotifBtn();
+          if (p === "granted") sendAppNotification("Alerts Enabled", "You will receive live booking & KYC alerts.");
+        });
+      } else {
+        updateNotifBtn();
+      }
+    }
+    function sendAppNotification(title, body) {
+      if (!_notifEnabled) return;
+      var cap = getCapLocalNotif();
+      if (cap) {
+        _notifIdCounter += 1;
+        cap.schedule({
+          notifications: [{
+            id: _notifIdCounter,
+            title: title,
+            body: body,
+            channelId: "maasey-alerts",
+            schedule: { at: new Date(Date.now() + 200) }
+          }]
+        }).catch(function(){});
+        return;
+      }
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        try { new Notification(title, { body: body, icon: "icon-192.png" }); } catch(e) {}
+      }
+    }
+    (function initNotifStartup() {
+      var cap = getCapLocalNotif();
+      if (cap && _notifEnabled) {
+        cap.requestPermissions().then(function() {
+          if (cap.createChannel) {
+            cap.createChannel({ id: "maasey-alerts", name: "MaaSeY Alerts", importance: 5, sound: "default", vibration: true }).catch(function(){});
+          }
+          updateNotifBtn();
+        }).catch(function(){});
+      } else {
+        updateNotifBtn();
+      }
+    })();
+
+    var _reqSnapReady = false;
+    var _kycSnapReady = false;
+    var _knownKycStatuses = {};
     db.collection("bookingRequests").onSnapshot(function(snap) {
+      if (_reqSnapReady) {
+        snap.docChanges().forEach(function(chg) {
+          if (chg.type === "added") {
+            var d = chg.doc.data() || {};
+            if ((d.status || "pending") === "pending") {
+              sendAppNotification("New Booking Request", (d.custName || d.customerName || "Customer") + " requested " + (d.bikeModel || d.bikeName || "a scooter") + ((d.estimatedTotal || d.estTotal) ? " (MVR " + (d.estimatedTotal || d.estTotal) + ")" : ""));
+            }
+          }
+        });
+      }
+      _reqSnapReady = true;
       state.bookingRequests = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
         .sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
       updateAdminSubBadges();
       renderBookingRequests();
+      renderAdminChatList();
+      syncAdminChatNotifWatchers();
     });
 
     db.collection("customers").onSnapshot(function(snap) {
+      snap.docChanges().forEach(function(chg) {
+        var id = chg.doc.id;
+        var d = chg.doc.data() || {};
+        var st = d.status || "unsubmitted";
+        if (_kycSnapReady && st === "pending" && _knownKycStatuses[id] !== "pending") {
+          sendAppNotification("New KYC Verification", (d.name || d.phone || "A customer") + " submitted KYC for approval.");
+        }
+        _knownKycStatuses[id] = st;
+      });
+      _kycSnapReady = true;
       state.kycCustomers = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
         .sort(function(a, b) { return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0); });
       updateAdminSubBadges();
@@ -1323,23 +1669,351 @@ window.onerror = function(msg, url, line) {
     var rList = document.getElementById("rentalsList");
     var cWrap = document.getElementById("customersCrmWrap");
     var reqWrap = document.getElementById("requestsWrap");
+    var msgWrap = document.getElementById("messagesWrap");
     var kycWrap = document.getElementById("kycWrap");
     var bRent = document.getElementById("btnSubRentals");
     var bReq = document.getElementById("btnSubRequests");
+    var bMsg = document.getElementById("btnSubMessages");
     var bKyc = document.getElementById("btnSubKyc");
     var bCust = document.getElementById("btnSubCustomers");
     if (!rList) return;
     rList.style.display = view === "rentals" ? "block" : "none";
     if (reqWrap) reqWrap.style.display = view === "requests" ? "block" : "none";
+    if (msgWrap) msgWrap.style.display = view === "messages" ? "block" : "none";
     if (kycWrap) kycWrap.style.display = view === "kyc" ? "block" : "none";
     if (cWrap) cWrap.style.display = view === "customers" ? "block" : "none";
     if (bRent) bRent.className = "btn btn-sm " + (view === "rentals" ? "btn-primary" : "btn-secondary");
     if (bReq) bReq.className = "btn btn-sm " + (view === "requests" ? "btn-primary" : "btn-secondary");
+    if (bMsg) bMsg.className = "btn btn-sm " + (view === "messages" ? "btn-primary" : "btn-secondary");
     if (bKyc) bKyc.className = "btn btn-sm " + (view === "kyc" ? "btn-primary" : "btn-secondary");
     if (bCust) bCust.className = "btn btn-sm " + (view === "customers" ? "btn-primary" : "btn-secondary");
     if (view === "customers") renderCustomersCRM();
     if (view === "requests") renderBookingRequests();
+    if (view === "messages") renderAdminChatList();
     if (view === "kyc") renderKycQueue();
+  }
+
+  var _adminMsgListeners = {};
+  var _adminNotifiedMsgIds = {};
+  function syncAdminChatNotifWatchers() {
+    var list = (state.bookingRequests || []).slice(0, 25);
+    list.forEach(function(r) {
+      if (_adminMsgListeners[r.id]) return;
+      var ready = false;
+      _adminMsgListeners[r.id] = db.collection("bookingRequests").doc(r.id).collection("messages")
+        .orderBy("createdAt", "asc")
+        .onSnapshot(function(snap) {
+          if (ready) {
+            snap.docChanges().forEach(function(chg) {
+              if (chg.type === "added" && !_adminNotifiedMsgIds[chg.doc.id]) {
+                var m = chg.doc.data() || {};
+                if (m.senderRole === "customer") {
+                  _adminNotifiedMsgIds[chg.doc.id] = true;
+                  sendAppNotification("New Message from " + (m.senderName || r.custName || "Customer"), m.text || (m.attachmentData ? "Sent an attachment." : "New chat message."));
+                }
+              }
+            });
+          } else {
+            snap.docs.forEach(function(d) { _adminNotifiedMsgIds[d.id] = true; });
+          }
+          ready = true;
+        });
+    });
+  }
+
+  var _activeAdminChatId = null;
+  var _adminChatUnsub = null;
+  var _adminChatSnapReady = false;
+
+  function openAdminChatForReq(reqId) {
+    toggleRentalsSubView("messages");
+    openAdminChatWindow(reqId);
+  }
+
+  function renderAdminChatList() {
+    var listBox = document.getElementById("adminChatList");
+    var winBox = document.getElementById("adminChatWindow");
+    if (!listBox) return;
+    if (_activeAdminChatId && winBox && winBox.style.display === "block") {
+      syncAdminChatHeader(_activeAdminChatId);
+      return;
+    }
+    var list = (state.bookingRequests || []).slice().sort(function(a, b) {
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+    if (!list.length) {
+      listBox.innerHTML = '<div class="empty">No booking message threads yet.</div>';
+      return;
+    }
+    listBox.innerHTML = list.map(function(r) {
+      var st = String(r.status || "pending").toLowerCase();
+      var isOpen = st === "confirmed" || st === "approved";
+      var pillStyle = isOpen
+        ? "background:var(--success-dim);color:var(--success);"
+        : (st === "rejected" || st === "cancelled" ? "background:var(--danger-dim);color:var(--danger);" : "background:var(--gold-dim);color:var(--gold);");
+      var pillTxt = isOpen ? "Chat Open" : (st === "rejected" || st === "cancelled" ? "Closed" : "Pending Approval");
+      return '<div class="card" style="cursor:pointer;" onclick="openAdminChatWindow(\'' + esc(r.id) + '\')">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+          '<div><strong>' + esc(r.custName || r.customerName || "Customer") + '</strong> <span style="color:var(--muted);font-size:12px;">(' + esc(r.custPhone || r.customerPhone || "") + ')</span>' +
+          '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + esc(r.bikeModel || r.bikeName || "Scooter") + (r.bikePlate ? " · " + esc(r.bikePlate) : "") + '</div></div>' +
+          '<span style="padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;' + pillStyle + '">' + pillTxt + '</span>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--gold);margin-top:6px;">' + (isOpen ? "Tap to chat with customer →" : "Tap to view / approve to unlock chat →") + '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function syncAdminChatHeader(reqId) {
+    var r = (state.bookingRequests || []).find(function(x) { return x.id === reqId; });
+    if (!r) return;
+    var st = String(r.status || "pending").toLowerCase();
+    var isOpen = st === "confirmed" || st === "approved";
+    var pill = document.getElementById("adminChatStatusPill");
+    var title = document.getElementById("adminChatTitle");
+    var sub = document.getElementById("adminChatSub");
+    var lock = document.getElementById("adminChatLockedBanner");
+    var lockTxt = document.getElementById("adminChatLockedText");
+    var approveBtn = document.getElementById("adminChatQuickApproveBtn");
+    var row = document.getElementById("adminChatInputRow");
+    var payBtn = document.getElementById("adminChatPayBtn");
+    var payBadge = document.getElementById("adminChatPayBadge");
+    if (payBadge) payBadge.style.display = r.paymentConfirmed ? "block" : "none";
+    if (payBtn) payBtn.style.display = (isOpen && !r.paymentConfirmed) ? "inline-block" : "none";
+    if (title) title.textContent = (r.custName || r.customerName || "Customer") + " — " + (r.bikeModel || r.bikeName || "Scooter");
+    if (sub) sub.textContent = (r.custPhone || r.customerPhone || "") + " · " + new Date(r.startTime).toLocaleString();
+    if (pill) {
+      pill.style.cssText = isOpen
+        ? "padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--success-dim);color:var(--success);"
+        : (st === "rejected" || st === "cancelled"
+          ? "padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--danger-dim);color:var(--danger);"
+          : "padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--gold-dim);color:var(--gold);");
+      pill.textContent = isOpen ? "Approved · Chat Open" : (st === "rejected" || st === "cancelled" ? "Declined" : "Pending Approval");
+    }
+    if (lock && row) {
+      if (isOpen) {
+        lock.style.display = "none";
+        row.style.display = "flex";
+      } else {
+        row.style.display = "none";
+        lock.style.display = "block";
+        if (st === "rejected" || st === "cancelled") {
+          if (lockTxt) lockTxt.textContent = "This booking was declined. Chat is closed.";
+          if (approveBtn) approveBtn.style.display = "none";
+        } else {
+          if (lockTxt) lockTxt.textContent = "Approve this booking to unlock chat with the customer.";
+          if (approveBtn) approveBtn.style.display = "inline-block";
+        }
+      }
+    }
+  }
+
+  function sendBookingApprovalAutoMessage(reqId, req) {
+    if (!reqId || !req) return;
+    var rentalAmt = Number(req.estimatedTotal || 0);
+    var depAmt = Number(req.deposit || 500);
+    var totalDue = rentalAmt + depAmt;
+    var bikeLabel = (req.bikeModel || req.bikeName || "Scooter") + (req.bikePlate ? " (" + req.bikePlate + ")" : "");
+    var periodStr = new Date(req.startTime).toLocaleString() + " → " + new Date(req.expectedReturn).toLocaleString();
+    var bankInfo = (state.settings && state.settings.bankAccount && state.settings.bankAccount.trim())
+      ? state.settings.bankAccount.trim()
+      : ("Contact " + ((state.settings && state.settings.bizPhone) || "7380308") + " for bank transfer details");
+    var msgText = "Booking Approved! ✓\n" +
+      "Bike: " + bikeLabel + "\n" +
+      "Period: " + periodStr + "\n" +
+      "Rental Amount: MVR " + rentalAmt.toLocaleString() + "\n" +
+      "Security Deposit: MVR " + depAmt.toLocaleString() + "\n" +
+      "Total to Pay: MVR " + totalDue.toLocaleString() + "\n\n" +
+      "Account Details for Payment:\n" + bankInfo + "\n\n" +
+      "Please send your payment slip here once transferred.";
+    return db.collection("bookingRequests").doc(reqId).collection("messages").add({
+      senderRole: "admin",
+      senderName: (state.settings && state.settings.bizName) ? state.settings.bizName + " Admin" : "MaaSeY Admin",
+      text: msgText,
+      createdAt: new Date().toISOString(),
+      isAutoPaymentMsg: true
+    }).catch(function() {});
+  }
+
+  function approveBookingForChat() {
+    if (!_activeAdminChatId) return;
+    db.collection("bookingRequests").doc(_activeAdminChatId).update({
+      status: "confirmed",
+      confirmedAt: new Date().toISOString()
+    }).then(function() {
+      var r = (state.bookingRequests || []).find(function(x) { return x.id === _activeAdminChatId; });
+      if (r) sendBookingApprovalAutoMessage(_activeAdminChatId, r);
+      syncAdminChatHeader(_activeAdminChatId);
+    }).catch(function(err) {
+      alert("Approve error: " + err.message);
+    });
+  }
+
+  function openAdminChatWindow(reqId) {
+    _activeAdminChatId = reqId;
+    document.getElementById("adminChatList").style.display = "none";
+    document.getElementById("adminChatWindow").style.display = "block";
+    var licBox = document.getElementById("adminChatLicenseBox"); if (licBox) licBox.style.display = "none";
+    syncAdminChatHeader(reqId);
+    if (_adminChatUnsub) _adminChatUnsub();
+    _adminChatSnapReady = false;
+    _adminChatUnsub = db.collection("bookingRequests").doc(reqId).collection("messages")
+      .orderBy("createdAt", "asc")
+      .onSnapshot(function(snap) {
+        if (_adminChatSnapReady) {
+          snap.docChanges().forEach(function(chg) {
+            if (chg.type === "added") {
+              var m = chg.doc.data() || {};
+              if (m.senderRole === "customer" && !_adminNotifiedMsgIds[chg.doc.id]) {
+                _adminNotifiedMsgIds[chg.doc.id] = true;
+                sendAppNotification("New Message from " + (m.senderName || "Customer"), m.text || (m.attachmentData ? "Sent an attachment." : "New chat message."));
+              }
+            }
+          });
+        }
+        _adminChatSnapReady = true;
+        var box = document.getElementById("adminChatMsgs");
+        if (!box) return;
+        if (snap.empty) {
+          box.innerHTML = '<div style="color:var(--muted);font-size:12px;text-align:center;padding:18px 0;">No messages yet.</div>';
+          return;
+        }
+        box.innerHTML = snap.docs.map(function(doc) {
+          var m = doc.data() || {};
+          var isMe = m.senderRole === "admin";
+          var t = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+          var attHtml = m.attachmentData ? ('<img src="' + m.attachmentData + '" onclick="openChatImagePreview(this.src)" style="max-width:100%;max-height:200px;border-radius:8px;margin-top:' + (m.text ? '6px' : '0') + ';display:block;cursor:pointer;" />') : '';
+          return '<div class="chat-msg ' + (isMe ? "me" : "them") + '">' +
+            (m.text ? '<div>' + esc(m.text) + '</div>' : '') + attHtml +
+            '<div class="chat-meta">' + esc(isMe ? "Admin" : (m.senderName || "Customer")) + (t ? " · " + t : "") + '</div>' +
+          '</div>';
+        }).join("");
+        box.scrollTop = box.scrollHeight;
+      });
+  }
+
+  function closeAdminChatWindow() {
+    _activeAdminChatId = null;
+    if (_adminChatUnsub) { _adminChatUnsub(); _adminChatUnsub = null; }
+    document.getElementById("adminChatWindow").style.display = "none";
+    document.getElementById("adminChatList").style.display = "block";
+    renderAdminChatList();
+  }
+
+    function compressChatImg(file, cb) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var img = new Image();
+        img.onload = function() {
+          var maxW = 720;
+          var scale = img.width > maxW ? (maxW / img.width) : 1;
+          var c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL("image/jpeg", 0.65));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function openChatImagePreview(src) {
+      if (!src) return;
+      var ov = document.getElementById("chatImgLightbox");
+      if (!ov) {
+        ov = document.createElement("div");
+        ov.id = "chatImgLightbox";
+        ov.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;padding:16px;";
+        ov.onclick = function() { ov.style.display = "none"; };
+        ov.innerHTML = '<img id="chatImgLightboxEl" style="max-width:100%;max-height:92vh;border-radius:12px;border:1px solid #eab308;" />';
+        document.body.appendChild(ov);
+      }
+      document.getElementById("chatImgLightboxEl").src = src;
+      ov.style.display = "flex";
+    }
+  var _adminPendingAttach = "";
+  function handleAdminChatFile(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    compressChatImg(file, function(dataUrl) {
+      _adminPendingAttach = dataUrl;
+      document.getElementById("adminChatAttachImg").src = dataUrl;
+      document.getElementById("adminChatAttachPreview").style.display = "flex";
+    });
+    input.value = "";
+  }
+  function clearAdminChatAttach() {
+    _adminPendingAttach = "";
+    var p = document.getElementById("adminChatAttachPreview");
+    if (p) p.style.display = "none";
+  }
+  function confirmBookingPayment() {
+    if (!_activeAdminChatId) return;
+    if (!confirm("Confirm that payment has been received for this booking?")) return;
+    db.collection("bookingRequests").doc(_activeAdminChatId).update({
+      paymentConfirmed: true,
+      paymentConfirmedAt: new Date().toISOString()
+    }).then(function() {
+      syncAdminChatHeader(_activeAdminChatId);
+      return db.collection("bookingRequests").doc(_activeAdminChatId).collection("messages").add({
+        senderRole: "admin",
+        senderName: (state.settings && state.settings.bizName) ? state.settings.bizName + " Admin" : "MaaSeY Admin",
+        text: "Payment Confirmed ✓ — Your payment has been verified. Thank you!",
+        createdAt: new Date().toISOString()
+      });
+    }).catch(function(err) {
+      alert("Payment confirm error: " + err.message);
+    });
+  }
+  function toggleAdminChatLicense() {
+    var box = document.getElementById("adminChatLicenseBox");
+    if (!box || !_activeAdminChatId) return;
+    if (box.style.display === "block") { box.style.display = "none"; return; }
+    var r = (state.bookingRequests || []).find(function(x) { return x.id === _activeAdminChatId; });
+    if (!r) return;
+    var phoneKey = String(r.custPhone || r.customerPhone || "").replace(/[^\d]/g, "");
+    var kyc = (state.kycCustomers || []).find(function(c) {
+      return c.id === phoneKey || String(c.phone || "").replace(/[^\d]/g, "") === phoneKey;
+    });
+    if (!kyc) {
+      box.innerHTML = '<div style="color:var(--muted);">No KYC / license record found for this customer (' + esc(r.custPhone || r.customerPhone || "") + ').</div>';
+      box.style.display = "block";
+      return;
+    }
+    var imgs = "";
+    if (kyc.licensePhoto) imgs += '<div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Driving License</div><img src="' + kyc.licensePhoto + '" onclick="openChatImagePreview(this.src)" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer;" /></div>';
+    if (kyc.idPhoto) imgs += '<div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;">ID / Passport</div><img src="' + kyc.idPhoto + '" onclick="openChatImagePreview(this.src)" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer;" /></div>';
+    if (kyc.selfiePhoto) imgs += '<div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Selfie</div><img src="' + kyc.selfiePhoto + '" onclick="openChatImagePreview(this.src)" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer;" /></div>';
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '<strong style="color:var(--gold);">Customer KYC &amp; License</strong>' +
+        '<span style="font-size:11px;color:var(--muted);">Tap photo to zoom</span>' +
+      '</div>' +
+      '<div style="margin-bottom:8px;line-height:1.5;">' +
+        'ID / Passport: <b>' + esc(kyc.idNo || "—") + '</b> · License No: <b>' + esc(kyc.licenseNo || "—") + '</b>' +
+      '</div>' +
+      (imgs ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;">' + imgs + '</div>' : '<div style="color:var(--muted);">No license/ID photos uploaded.</div>');
+    box.style.display = "block";
+  }
+  function sendAdminChatMsg() {
+    if (!_activeAdminChatId) return;
+    var r = (state.bookingRequests || []).find(function(x) { return x.id === _activeAdminChatId; });
+    var st = String((r && r.status) || "pending").toLowerCase();
+    if (st !== "confirmed" && st !== "approved") return;
+    var inp = document.getElementById("adminChatInput");
+    var txt = (inp && inp.value || "").trim();
+    var att = _adminPendingAttach;
+    if (!txt && !att) return;
+    inp.value = "";
+    clearAdminChatAttach();
+    db.collection("bookingRequests").doc(_activeAdminChatId).collection("messages").add({
+      senderRole: "admin",
+      senderName: (state.settings && state.settings.bizName) ? state.settings.bizName + " Admin" : "MaaSeY Admin",
+      text: txt,
+      attachmentData: att || "",
+      createdAt: new Date().toISOString()
+    }).catch(function(err) {
+      alert("Message failed: " + err.message);
+    });
   }
 
   function renderBookingRequests() {
@@ -1414,6 +2088,8 @@ window.onerror = function(msg, url, line) {
       return db.collection("bookingRequests").doc(reqId).update({
         status: "confirmed",
         confirmedAt: new Date().toISOString()
+      }).then(function() {
+        sendBookingApprovalAutoMessage(reqId, req);
       });
     }).catch(function(err) {
       alert("Confirm error: " + err.message);
@@ -1563,15 +2239,19 @@ window.onerror = function(msg, url, line) {
       var extCount = Number(r.extensionCount || 0);
       var extTotal = Number(r.extensionFeeTotal || 0);
       return '<div class="card ' + (isAct ? (late.isLate ? "overdue" : "accent-active") : "accent-income") + '">' +
-        '<div class="card-top"><div><strong>' + esc(r.bikeModel) + '</strong><span class="plate-pill">' + esc(r.bikePlate) + '</span><div class="meta">Customer: <b>' + esc(r.custName) + '</b> • ' + esc(r.custPhone) + '</div></div>' +
+        '<div class="card-top"><div><strong>' + esc(r.bikeModel) + '</strong><span class="plate-pill">' + esc(r.bikePlate) + '</span>' +
+        '<div class="meta"><b>' + esc(r.custName) + '</b> · Due: <b>' + returnFmt + '</b> · <b>MVR ' + r.baseFee + '</b></div></div>' +
         '<span class="badge ' + badgeClass + '">' + badgeText + '</span></div>' +
-        '<div class="meta">Due Back: <b>' + returnFmt + '</b><br/>Total Rent: <b>MVR ' + r.baseFee + '</b> • Deposit: <b>MVR ' + (r.deposit || 0) + '</b></div>' +
-        (extCount > 0 ? '<div class="ext-tag">⏱️ Extended ' + extCount + 'x (+MVR ' + extTotal + ')' + (r.lastExtensionNote ? ' • ' + esc(r.lastExtensionNote) : '') + '</div>' : '') +
-        (late.isLate ? '<div class="fee-banner"><span>Late Fee (' + late.lateHours + 'h billed after ' + state.settings.graceMinutes + 'm grace)</span><span>+ MVR ' + late.fee + '</span></div>' : '') + 
+        (late.isLate ? '<div class="fee-banner"><span>Late Fee (' + late.lateHours + 'h)</span><span>+ MVR ' + late.fee + '</span></div>' : '') +
+        '<div id="rdet-' + esc(r.id) + '" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">' +
+          '<div class="meta" style="margin-top:0;">Phone: <b>' + esc(r.custPhone || "-") + '</b> · Deposit: <b>MVR ' + (r.deposit || 0) + '</b>' +
+          (extCount > 0 ? '<br/>Extended: <b>' + extCount + 'x (+MVR ' + extTotal + ')</b>' + (r.lastExtensionNote ? ' · ' + esc(r.lastExtensionNote) : '') : '') + '</div>' +
+        '</div>' +
         '<div class="card-actions">' +
-        (isAct ? '<button type="button" class="btn btn-primary btn-sm" data-action="checkin" data-id="' + esc(r.id) + '">Return & Settle</button>' : '') +
-        (isAct ? '<button type="button" class="btn btn-secondary btn-sm" data-action="extend" data-id="' + esc(r.id) + '">⏱️ Extend</button>' : '') +
-        '<button type="button" class="btn btn-secondary btn-sm" data-action="receipt" data-id="' + esc(r.id) + '">📄 Receipt</button>' +
+        (isAct ? '<button type="button" class="btn btn-primary btn-sm" data-action="checkin" data-id="' + esc(r.id) + '">Return</button>' : '') +
+        (isAct ? '<button type="button" class="btn btn-secondary btn-sm" data-action="extend" data-id="' + esc(r.id) + '">Extend</button>' : '') +
+        '<button type="button" class="btn btn-secondary btn-sm" data-action="receipt" data-id="' + esc(r.id) + '">Receipt</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" onclick="var el=document.getElementById(\'rdet-' + esc(r.id) + '\');el.style.display=el.style.display===\'none\'?\'block\':\'none\';">Details ▾</button>' +
         '</div></div>';
     }).join("");
   }
@@ -1845,23 +2525,26 @@ function openBikeQR(bikeId) {
       return '<div class="card ' + (isAlert ? "overdue" : "") + '">' +
         photoHtml +
         '<div class="card-top"><div><strong>' + esc(b.model) + '</strong><span class="plate-pill">' + esc(b.plate) + '</span>' +
-        '<div class="meta">Rate: <b>MVR ' + Number(b.dailyRate || 0).toFixed(0) + '/day</b> · Odo: <b>' + odo + ' km</b></div></div>' +
+        '<div class="meta">MVR <b>' + Number(b.dailyRate || 0).toFixed(0) + '/day</b> · Odo: <b>' + odo + ' km</b>' + (isAlert ? ' · <b style="color:var(--danger);">Alert</b>' : '') + '</div></div>' +
         '<span class="badge ' + (displayStatus === "available" ? "badge-avail" : "badge-active") + '">' + esc(displayStatus) + '</span></div>' +
 
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;">' +
-          '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + svcColor + ';">' +
-            'Service: ' + (nextSvc > 0 ? (kmLeft <= 0 ? 'OVERDUE (' + Math.abs(kmLeft) + ' km)' : kmLeft + ' km left') : 'Not set') +
-          '</span>' +
-          '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + insColor + ';">' + insBadge + '</span>' +
-          '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + annColor + ';">' + annBadge + '</span>' +
+        '<div id="fdet-' + esc(b.id) + '" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px;">' +
+            '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + svcColor + ';">' +
+              'Service: ' + (nextSvc > 0 ? (kmLeft <= 0 ? 'OVERDUE (' + Math.abs(kmLeft) + ' km)' : kmLeft + ' km left') : 'Not set') +
+            '</span>' +
+            '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + insColor + ';">' + insBadge + '</span>' +
+            '<span style="background:#0b0e14;border:1px solid #2b3242;padding:3px 8px;border-radius:6px;color:' + annColor + ';">' + annBadge + '</span>' +
+          '</div>' +
+          analyticsHtml +
         '</div>' +
-        analyticsHtml +
-  
+
         '<div class="card-actions">' +
-          '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">Edit / Photo</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeQR(\'' + esc(b.id) + '\')">QR Sticker</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleBikeMaint(\'' + esc(b.id) + '\')">Service / Docs</button>' +
-          (isStuckRented ? '<button type="button" class="btn btn-primary btn-sm" onclick="setBikeAvailable(\'' + esc(b.id) + '\')">Reset to Available</button>' : '') +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeModal(\'' + esc(b.id) + '\')">Edit</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="openBikeQR(\'' + esc(b.id) + '\')">QR</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleBikeMaint(\'' + esc(b.id) + '\')">Docs</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="var el=document.getElementById(\'fdet-' + esc(b.id) + '\');el.style.display=el.style.display===\'none\'?\'block\':\'none\';">Stats ▾</button>' +
+          (isStuckRented ? '<button type="button" class="btn btn-primary btn-sm" onclick="setBikeAvailable(\'' + esc(b.id) + '\')">Reset</button>' : '') +
         '</div>' +
 
         '<div id="bike-maint-' + esc(b.id) + '" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #2b3242;">' +
@@ -2223,6 +2906,23 @@ function openBikeQR(bikeId) {
     document.getElementById("extNewEnd").value = toLocalInput(updated);
     recalcExtensionFee();
   }
+  function recalcExtensionFee() {
+    var id = document.getElementById("extRentalId").value;
+    var r = state.rentals.find(function(x) { return x.id === id; });
+    if (!r) return;
+    var bike = state.bikes.find(function(b) { return b.id === r.bikeId; });
+    var dailyRate = bike ? Number(bike.dailyRate || 250) : 250;
+    var hourlyRate = Number(state.settings.lateRatePerHour) || 50;
+
+    var oldEnd = new Date(r.expectedReturn);
+    var newEnd = new Date(document.getElementById("extNewEnd").value);
+    var diffHours = Math.max(0, (newEnd - oldEnd) / 3600000);
+    var fullDays = Math.floor(diffHours / 24);
+    var remHours = Math.ceil(diffHours % 24);
+    var suggestedFee = (fullDays * dailyRate) + Math.min(remHours * hourlyRate, dailyRate);
+    document.getElementById("extExtraFee").value = suggestedFee;
+  }
+
 
       function openExpenseModal() {
       var sel = document.getElementById("eBike");
@@ -2466,6 +3166,7 @@ function openBikeQR(bikeId) {
     document.getElementById("setGrace").value = state.settings.graceMinutes;
     document.getElementById("setLateRate").value = state.settings.lateRatePerHour;
     document.getElementById("setPin").value = state.settings.partnerPin;
+    var bankEl = document.getElementById("setBankAccount"); if (bankEl) bankEl.value = state.settings.bankAccount || "";
   }
 
   function saveSettings() {
@@ -2474,7 +3175,8 @@ function openBikeQR(bikeId) {
       bizPhone: document.getElementById("setBizPhone").value.trim() || "7380308",
       graceMinutes: Number(document.getElementById("setGrace").value || 15),
       lateRatePerHour: Number(document.getElementById("setLateRate").value || 50),
-      partnerPin: document.getElementById("setPin").value.trim() || "1234"
+      partnerPin: document.getElementById("setPin").value.trim() || "1234",
+      bankAccount: ((document.getElementById("setBankAccount") || {}).value || "").trim()
     };
     window.activePartnerPin = updated.partnerPin;
     localStorage.setItem("maasey_partner_pin", updated.partnerPin);
