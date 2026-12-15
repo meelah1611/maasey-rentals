@@ -847,6 +847,8 @@
 <div style="display:none;"><span id="statActive"></span><span id="statOverdue"></span><span id="statProfit"></span><span id="statAlerts"></span></div>
 
 
+  </div>
+
   <div id="tab-rentals" class="section active">
     <div class="section-header">
       <div class="section-title">Active & Recent Rentals</div>
@@ -3486,7 +3488,8 @@ function openBikeQR(bikeId) {
     document.querySelectorAll(".nav-item").forEach(function(n) { n.classList.remove("active"); });
     btn.classList.add("active");
     var hero = document.querySelector(".exec-hero");
-    if (hero) hero.style.display = (tab === "treasury" || tab === "ledger") ? "none" : "";
+    if (hero) hero.style.display = (tab === "treasury" || tab === "finance") ? "none" : "";
+    if (tab === "finance" && typeof renderLedger === "function") renderLedger();
     if (tab === "treasury" && typeof renderTreasury === "function") renderTreasury();
   }
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
