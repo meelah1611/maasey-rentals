@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -40,7 +40,7 @@
     header {
       position: sticky; top: 0; z-index: 100; background: rgba(11, 13, 18, 0.94);
       backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
-      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; padding-top: max(22px, calc(env(safe-area-inset-top) + 12px)); display: flex; justify-content: space-between; align-items: center;
     }
     .brand h1 { font-size: 18px; color: var(--gold); letter-spacing: 0.4px; }
     .brand span { font-size: 11px; color: var(--muted); display: block; }
@@ -606,6 +606,56 @@
       cursor: pointer; position: relative; overflow: hidden; text-align: center;
     }
     .bm-photo-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  
+    /* === Upgraded Rentals Tab (Screenshot style, Obsidian & Gold) === */
+    .rn-seg-bar {
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; margin-bottom: 12px;
+    }
+    .rn-seg-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 11px 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+      border-bottom: 2.5px solid transparent; transition: 0.15s;
+    }
+    .rn-seg-btn.active { color: var(--gold); border-bottom-color: var(--gold); background: rgba(234,179,8,0.06); }
+    .rn-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px; margin-bottom: 11px;
+    }
+    .rn-top { display: flex; align-items: flex-start; gap: 12px; }
+    .rn-thumb {
+      width: 58px; height: 58px; border-radius: 12px; flex-shrink: 0;
+      object-fit: cover; background: #0b0e14; border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 22px; color: var(--gold);
+    }
+    .rn-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; flex-shrink: 0;
+    }
+    .rn-pill.ongoing { background: rgba(234,179,8,0.14); color: var(--gold); border: 1px solid rgba(234,179,8,0.35); }
+    .rn-pill.overdue { background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); }
+    .rn-pill.done { background: rgba(34,197,94,0.14); color: var(--success); border: 1px solid rgba(34,197,94,0.35); }
+    .rn-date-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #0b0e14; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-top: 11px;
+    }
+    .rn-countdown {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(234,179,8,0.06); border: 1px solid rgba(234,179,8,0.45);
+      border-radius: 12px; padding: 10px 12px; margin-top: 9px;
+    }
+    .rn-countdown.late {
+      background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.55);
+    }
+    .rn-actions { display: flex; gap: 8px; margin-top: 11px; }
+    .rn-more-drawer {
+      display: none; margin-top: 10px; padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .rn-more-drawer.open { display: block; }
 
   </style>
 </head>
@@ -2061,6 +2111,11 @@ window.onerror = function(msg, url, line) {
     openAdminChatWindow(reqId);
   }
 
+  window._msgsFilterMode = window._msgsFilterMode || "active";
+  function setMsgsFilterMode(mode) {
+    window._msgsFilterMode = mode;
+    renderAdminChatList();
+  }
   function renderAdminChatList() {
     var listBox = document.getElementById("adminChatList");
     var winBox = document.getElementById("adminChatWindow");
@@ -2069,29 +2124,65 @@ window.onerror = function(msg, url, line) {
       syncAdminChatHeader(_activeAdminChatId);
       return;
     }
-    var list = (state.bookingRequests || []).slice().sort(function(a, b) {
+    var all = (state.bookingRequests || []).slice().sort(function(a, b) {
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     });
+    var activeList = all.filter(function(r) {
+      var st = String(r.status || "pending").toLowerCase();
+      return st === "pending" || st === "confirmed" || st === "approved";
+    });
+    var historyList = all.filter(function(r) {
+      var st = String(r.status || "pending").toLowerCase();
+      return st !== "pending" && st !== "confirmed" && st !== "approved";
+    });
+    var mode = window._msgsFilterMode || "active";
+    var list = (mode === "history") ? historyList : activeList;
+
+    var tabsHtml =
+      '<div class="rn-seg-bar">' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "active" ? "active" : "") + '" onclick="setMsgsFilterMode(\'active\')">\ud83d\udd52 Active (' + activeList.length + ')</button>' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "history" ? "active" : "") + '" onclick="setMsgsFilterMode(\'history\')">\ud83d\udd04 History (' + historyList.length + ')</button>' +
+      '</div>';
+
     if (!list.length) {
-      listBox.innerHTML = '<div class="empty">No booking message threads yet.</div>';
+      listBox.innerHTML = tabsHtml + '<div class="empty">' + (mode === "active" ? "No active message threads right now." : "No past message history yet.") + '</div>';
       return;
     }
-    listBox.innerHTML = list.map(function(r) {
+
+    var cardsHtml = list.map(function(r) {
       var st = String(r.status || "pending").toLowerCase();
       var isOpen = st === "confirmed" || st === "approved";
-      var pillStyle = isOpen
-        ? "background:var(--success-dim);color:var(--success);"
-        : (st === "rejected" || st === "cancelled" ? "background:var(--danger-dim);color:var(--danger);" : "background:var(--gold-dim);color:var(--gold);");
-      var pillTxt = isOpen ? "Chat Open" : (st === "rejected" || st === "cancelled" ? "Closed" : "Pending Approval");
-      return '<div class="card" style="cursor:pointer;" onclick="openAdminChatWindow(\'' + esc(r.id) + '\')">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-          '<div><strong>' + esc(r.custName || r.customerName || "Customer") + '</strong> <span style="color:var(--muted);font-size:12px;">(' + esc(r.custPhone || r.customerPhone || "") + ')</span>' +
-          '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + esc(r.bikeModel || r.bikeName || "Scooter") + (r.bikePlate ? " · " + esc(r.bikePlate) : "") + '</div></div>' +
-          '<span style="padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;' + pillStyle + '">' + pillTxt + '</span>' +
+      var isClosed = st === "rejected" || st === "cancelled" || st === "completed";
+      var pillCls = isOpen ? "done" : (isClosed ? "overdue" : "ongoing");
+      var pillTxt = isOpen ? "\u25cf Chat Open" : (isClosed ? "Closed" : "\u25cf Pending");
+      var name = r.custName || r.customerName || "Customer";
+      var phone = r.custPhone || r.customerPhone || "";
+      var initials = name.trim().split(/\s+/).slice(0, 2).map(function(w) { return w[0] ? w[0].toUpperCase() : ""; }).join("") || "C";
+      var dateStr = r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+
+      return '<div class="rn-card">' +
+        '<div class="rn-top">' +
+          '<div class="rn-thumb" style="border-radius:50%;width:48px;height:48px;font-size:15px;font-weight:800;">' + esc(initials) + '</div>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<strong style="font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(name) + '</strong>' +
+              '<span class="rn-pill ' + pillCls + '">' + pillTxt + '</span>' +
+            '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">\ud83d\udef5 ' + esc(r.bikeModel || r.bikeName || "Scooter") + (r.bikePlate ? " \u00b7 " + esc(r.bikePlate) : "") + '</div>' +
+          '</div>' +
         '</div>' +
-        '<div style="font-size:11px;color:var(--gold);margin-top:6px;">' + (isOpen ? "Tap to chat with customer →" : "Tap to view / approve to unlock chat →") + '</div>' +
+        '<div class="rn-date-strip" style="margin-top:10px;">' +
+          '<div style="font-size:12px;color:#cbd5e1;">' + (isOpen ? "Tap to chat with renter &amp; confirm payment" : (isClosed ? "Thread closed" : "Approve booking to unlock chat")) + '</div>' +
+          '<span style="font-size:11px;color:var(--muted);white-space:nowrap;">' + esc(dateStr) + '</span>' +
+        '</div>' +
+        '<div class="rn-actions">' +
+          '<button type="button" class="btn ' + (mode === "history" ? "btn-secondary" : "btn-primary") + '" style="flex:1;padding:10px;font-size:13px;font-weight:800;border-radius:12px;" onclick="openAdminChatWindow(\'' + esc(r.id) + '\')">\ud83d\udcac ' + (mode === "history" ? "View Thread" : "Open Chat") + '</button>' +
+          (phone ? '<a class="btn btn-secondary" href="tel:' + esc(phone) + '" style="padding:10px 14px;border-radius:12px;text-decoration:none;">\ud83d\udcde</a>' : '') +
+        '</div>' +
       '</div>';
     }).join("");
+
+    listBox.innerHTML = tabsHtml + cardsHtml;
   }
 
   function syncAdminChatHeader(reqId) {
@@ -2345,53 +2436,137 @@ window.onerror = function(msg, url, line) {
     });
   }
 
+  window._requestsFilterMode = window._requestsFilterMode || "active";
+  function setRequestsFilterMode(mode) {
+    window._requestsFilterMode = mode;
+    renderBookingRequests();
+  }
   function renderBookingRequests() {
     var box = document.getElementById("bookingRequestsList");
     if (!box) return;
-    var list = (state.bookingRequests || []).slice().sort(function(a, b) {
+    var all = (state.bookingRequests || []).slice().sort(function(a, b) {
       var ap = (a.status || "pending") === "pending" ? 0 : 1;
       var bp = (b.status || "pending") === "pending" ? 0 : 1;
       if (ap !== bp) return ap - bp;
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     });
+
+    var activeList = all.filter(function(r) {
+      var st = String(r.status || "pending").toLowerCase();
+      return st === "pending" || st === "confirmed" || st === "approved";
+    });
+    var historyList = all.filter(function(r) {
+      var st = String(r.status || "pending").toLowerCase();
+      return st !== "pending" && st !== "confirmed" && st !== "approved";
+    });
+
+    var mode = window._requestsFilterMode || "active";
+    var list = (mode === "history") ? historyList : activeList;
+
+    var tabsHtml =
+      '<div class="rn-seg-bar">' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "active" ? "active" : "") + '" onclick="setRequestsFilterMode(\'active\')">\ud83d\udd52 Active (' + activeList.length + ')</button>' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "history" ? "active" : "") + '" onclick="setRequestsFilterMode(\'history\')">\ud83d\udd04 History (' + historyList.length + ')</button>' +
+      '</div>';
+
     if (!list.length) {
-      box.innerHTML = '<div class="empty">No customer booking requests yet.</div>';
+      box.innerHTML = tabsHtml + '<div class="empty">' + (mode === "active" ? "No active booking requests right now." : "No past booking request history yet.") + '</div>';
       return;
     }
-    box.innerHTML = list.map(function(req) {
+
+    var cardsHtml = list.map(function(req) {
       var st = String(req.status || "pending").toLowerCase();
       var isPend = st === "pending";
+      var isConf = st === "confirmed" || st === "approved";
       var phoneKey = String(req.custPhone || "").replace(/[^\d]/g, "");
       var kycDoc = (state.kycCustomers || []).find(function(c) { return c.id === phoneKey || c.phone === req.custPhone; });
       var kycSt = kycDoc ? (kycDoc.status || "pending") : "unverified";
-      var kycBadge = kycSt === "approved"
-        ? '<span class="badge badge-avail">KYC Verified</span>'
-        : '<span class="badge badge-overdue">KYC: ' + esc(kycSt) + '</span>';
-      var stBadge = st === "confirmed" ? "badge-avail" : (st === "rejected" ? "badge-overdue" : "badge-active");
-      return '<div class="card ' + (isPend ? "accent-active" : (st === "confirmed" ? "accent-income" : "accent-expense")) + '">' +
-        '<div class="card-top">' +
-          '<div><strong>' + esc(req.bikeModel) + '</strong><span class="plate-pill">' + esc(req.bikePlate) + '</span>' +
-          '<div class="meta">Customer: <b>' + esc(req.custName) + '</b> • ' + esc(req.custPhone) + ' ' + kycBadge + '</div></div>' +
-          '<span class="badge ' + stBadge + '">' + esc(st) + '</span>' +
+      var kycOk = kycSt === "approved";
+
+      var bikeObj = state.bikes.find(function(b) { return b.id === req.bikeId || b.plate === req.bikePlate; });
+      var photoUrl = (bikeObj && (bikeObj.photo || (Array.isArray(bikeObj.photos) && bikeObj.photos[0]))) || "";
+      var thumbHtml = photoUrl
+        ? '<img class="rn-thumb" src="' + esc(photoUrl) + '" alt="' + esc(req.bikeModel) + '" />'
+        : '<div class="rn-thumb">\ud83d\udef5</div>';
+
+      var pillCls = isPend ? "ongoing" : (isConf ? "done" : "overdue");
+      var pillTxt = isPend ? "\u25cf Pending" : (isConf ? "\u25cf Confirmed" : (st === "completed" ? "\u2713 Completed" : esc(st)));
+
+      var sDt = new Date(req.startTime);
+      var eDt = new Date(req.expectedReturn);
+      var sFmt = sDt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + sDt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      var eFmt = eDt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + eDt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      var durDays = Math.max(1, Math.round(Math.max(0, eDt.getTime() - sDt.getTime()) / 86400000));
+      var initials = (req.custName || "R").trim().split(/\s+/).slice(0, 2).map(function(w) { return w[0] ? w[0].toUpperCase() : ""; }).join("") || "R";
+      var shortCode = String(req.id || "").slice(-6).toUpperCase();
+
+      var statusBar = "";
+      if (req.handoverStatus === "pending_approval") {
+        statusBar = '<div class="rn-countdown"><span style="font-size:16px;">\ud83e\udd1d</span><div style="font-size:12px;font-weight:700;color:var(--gold);">Renter requested bike handover — awaiting approval</div></div>';
+      } else if (req.handoverStatus === "approved") {
+        statusBar = '<div class="rn-countdown" style="background:rgba(34,197,94,0.08);border-color:rgba(34,197,94,0.4);"><span style="font-size:16px;color:var(--success);">\u2713</span><div style="font-size:12px;font-weight:700;color:var(--success);">Bike Handover Approved</div></div>';
+      } else if (mode === "active") {
+        statusBar = '<div class="rn-countdown" style="' + (kycOk ? 'background:rgba(34,197,94,0.07);border-color:rgba(34,197,94,0.35);' : '') + 'justify-content:space-between;">' +
+          '<span style="font-size:12px;font-weight:700;color:' + (kycOk ? 'var(--success)' : 'var(--gold)') + ';">' + (kycOk ? 'KYC Verified \u2713 \u00b7 No deposit' : 'KYC: ' + esc(kycSt) + ' \u00b7 No deposit') + '</span>' +
+          '<span style="font-size:11px;color:var(--muted);">' + esc(req.custPhone || "") + '</span>' +
+        '</div>';
+      }
+
+      var primaryBtn = "";
+      if (isPend) {
+        primaryBtn = '<button type="button" class="btn btn-primary" style="flex:1;padding:11px;font-size:13px;font-weight:800;border-radius:12px;" onclick="confirmBookingRequest(\'' + esc(req.id) + '\')">\u2713 Confirm &amp; Rent Out</button>';
+      } else if (isConf) {
+        primaryBtn = req.handoverStatus === "pending_approval"
+          ? '<button type="button" class="btn btn-primary" style="flex:1;padding:11px;font-size:13px;font-weight:800;border-radius:12px;" onclick="approveBikeHandover(\'' + esc(req.id) + '\')">\u2713 Approve Handover</button>'
+          : '<button type="button" class="btn btn-secondary" style="flex:1;padding:11px;font-size:13px;font-weight:800;border-radius:12px;background:#0ea5e9;color:#fff;border:none;" onclick="openAdminChatForReq(\'' + esc(req.id) + '\')">\ud83d\udcac Chat with Renter</button>';
+      } else {
+        primaryBtn = '<button type="button" class="btn btn-secondary" style="flex:1;padding:11px;font-size:13px;font-weight:700;border-radius:12px;" onclick="openAdminChatForReq(\'' + esc(req.id) + '\')">\ud83d\udcac View Thread</button>';
+      }
+
+      return '<div class="rn-card">' +
+        '<div class="rn-top">' +
+          thumbHtml +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<strong style="font-size:15.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(req.bikeModel) + '</strong>' +
+              '<span class="rn-pill ' + pillCls + '">' + pillTxt + '</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:var(--muted);margin-top:2px;">#' + esc(shortCode) + ' \u00b7 ' + esc(req.bikePlate) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:7px;margin-top:6px;">' +
+              '<span style="width:20px;height:20px;border-radius:50%;background:rgba(234,179,8,0.18);color:var(--gold);font-size:9.5px;font-weight:800;display:grid;place-items:center;">' + esc(initials) + '</span>' +
+              '<span style="font-size:12.5px;font-weight:600;color:#e2e8f0;">' + esc(req.custName) + '</span>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="meta">' +
-          'Dates: <b>' + new Date(req.startTime).toLocaleString() + '</b> → <b>' + new Date(req.expectedReturn).toLocaleString() + '</b><br/>' +
-          'Est. Total: <b style="color:var(--gold);">MVR ' + Number(req.estimatedTotal || 0).toLocaleString() + '</b> · Deposit: <b>MVR ' + Number(req.deposit || 500) + '</b>' +
-          (req.pickupNotes ? '<br/>Notes: ' + esc(req.pickupNotes) : '') +
+
+        '<div class="rn-date-strip">' +
+          '<div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">\ud83d\udcc5 ' + sFmt + ' \u2192 ' + eFmt + ' \u00b7 <strong style="color:#fff;">' + durDays + 'd</strong>' +
+            (req.pickupNotes ? '<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">' + esc(req.pickupNotes) + '</div>' : '') +
+          '</div>' +
+          '<strong style="font-size:15px;color:var(--gold);white-space:nowrap;">MVR ' + Number(req.estimatedTotal || 0).toLocaleString() + '</strong>' +
         '</div>' +
-        (req.cancelReason ? '<div class="meta" style="margin-top:4px;color:var(--danger);">Cancel Reason: ' + esc(req.cancelReason) + (req.cancelledBy ? ' (' + esc(req.cancelledBy) + ')' : '') + '</div>' : '') +
-        (req.handoverStatus === "pending_approval" ? '<div class="meta" style="margin-top:4px;color:var(--gold);font-weight:700;">🤝 Renter requested bike handover — awaiting approval</div>' : (req.handoverStatus === "approved" ? '<div class="meta" style="margin-top:4px;color:var(--success);font-weight:700;">✓ Bike Handover Approved</div>' : '')) +
-        (isPend ? '<div class="card-actions">' +
-          '<button type="button" class="btn btn-primary btn-sm" onclick="confirmBookingRequest(\'' + esc(req.id) + '\')">Confirm &amp; Rent Out</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="rejectBookingRequest(\'' + esc(req.id) + '\')">Reject</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="cancelBookingByAdmin(\'' + esc(req.id) + '\')">Cancel</button>' +
-        '</div>' : ((st === "confirmed" || st === "approved") ? '<div class="card-actions">' +
-          (req.handoverStatus === "pending_approval" ? '<button type="button" class="btn btn-primary btn-sm" onclick="approveBikeHandover(\'' + esc(req.id) + '\')">✓ Approve Handover</button>' : '<button type="button" class="btn btn-secondary btn-sm" onclick="approveBikeHandover(\'' + esc(req.id) + '\')">🤝 Complete Handover</button>') +
-          '<button type="button" class="btn btn-secondary btn-sm" onclick="openAdminChatForReq(\'' + esc(req.id) + '\')">💬 Chat</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="cancelBookingByAdmin(\'' + esc(req.id) + '\')">Cancel Booking</button>' +
-        '</div>' : '')) +
+
+        statusBar +
+        (req.cancelReason ? '<div style="font-size:11.5px;color:var(--danger);margin-top:8px;">Reason: ' + esc(req.cancelReason) + (req.cancelledBy ? ' (' + esc(req.cancelledBy) + ')' : '') + '</div>' : '') +
+
+        '<div class="rn-actions">' +
+          primaryBtn +
+          '<button type="button" class="btn btn-secondary" style="padding:11px 14px;border-radius:12px;font-weight:800;" onclick="var d=document.getElementById(\'rqmore-' + esc(req.id) + '\');if(d)d.classList.toggle(\'open\');">\u22ef</button>' +
+        '</div>' +
+
+        '<div id="rqmore-' + esc(req.id) + '" class="rn-more-drawer">' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+            (req.custPhone ? '<a class="btn btn-secondary btn-sm" href="tel:' + esc(req.custPhone) + '" style="text-decoration:none;">\ud83d\udcde Call</a>' : '') +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="openAdminChatForReq(\'' + esc(req.id) + '\')">\ud83d\udcac Chat</button>' +
+            (isConf && req.handoverStatus !== "pending_approval" ? '<button type="button" class="btn btn-secondary btn-sm" onclick="approveBikeHandover(\'' + esc(req.id) + '\')">\ud83e\udd1d Handover</button>' : '') +
+            (isPend ? '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.35);" onclick="rejectBookingRequest(\'' + esc(req.id) + '\')">Reject</button>' : '') +
+            ((isPend || isConf) ? '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.35);" onclick="cancelBookingByAdmin(\'' + esc(req.id) + '\')">Cancel</button>' : '') +
+          '</div>' +
+        '</div>' +
       '</div>';
     }).join("");
+
+    box.innerHTML = tabsHtml + cardsHtml;
   }
 
   function confirmBookingRequest(reqId) {
@@ -2527,42 +2702,75 @@ window.onerror = function(msg, url, line) {
     });
   }
 
+  window._kycFilterMode = window._kycFilterMode || "pending";
+  function setKycFilterMode(mode) {
+    window._kycFilterMode = mode;
+    renderKycQueue();
+  }
   function renderKycQueue() {
     var box = document.getElementById("kycQueueList");
     if (!box) return;
-    var list = (state.kycCustomers || []).slice().sort(function(a, b) {
+    var all = (state.kycCustomers || []).slice().sort(function(a, b) {
       var ap = (a.status || "pending") === "pending" ? 0 : 1;
       var bp = (b.status || "pending") === "pending" ? 0 : 1;
       if (ap !== bp) return ap - bp;
       return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
     });
+    var pendList = all.filter(function(c) { return String(c.status || "pending").toLowerCase() !== "approved"; });
+    var doneList = all.filter(function(c) { return String(c.status || "pending").toLowerCase() === "approved"; });
+    var mode = window._kycFilterMode || "pending";
+    var list = (mode === "verified") ? doneList : pendList;
+
+    var tabsHtml =
+      '<div class="rn-seg-bar">' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "pending" ? "active" : "") + '" onclick="setKycFilterMode(\'pending\')">\ud83d\udd52 Pending (' + pendList.length + ')</button>' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "verified" ? "active" : "") + '" onclick="setKycFilterMode(\'verified\')">\u2713 Verified (' + doneList.length + ')</button>' +
+      '</div>';
+
     if (!list.length) {
-      box.innerHTML = '<div class="empty">No customer KYC submissions yet.</div>';
+      box.innerHTML = tabsHtml + '<div class="empty">' + (mode === "pending" ? "No pending KYC submissions." : "No verified customers yet.") + '</div>';
       return;
     }
-    box.innerHTML = list.map(function(c) {
+
+    var cardsHtml = list.map(function(c) {
       var st = String(c.status || "pending").toLowerCase();
-      var bCls = st === "approved" ? "badge-avail" : (st === "rejected" ? "badge-overdue" : "badge-active");
-      var imgRow = '';
+      var pillCls = st === "approved" ? "done" : (st === "rejected" ? "overdue" : "ongoing");
+      var pillTxt = st === "approved" ? "\u2713 Verified" : (st === "rejected" ? "Rejected" : "\u25cf Pending");
+      var name = c.name || "Customer";
+      var initials = name.trim().split(/\s+/).slice(0, 2).map(function(w) { return w[0] ? w[0].toUpperCase() : ""; }).join("") || "C";
+      var imgRow = "";
       if (c.idPhoto || c.licensePhoto || c.selfiePhoto) {
-        imgRow = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;">' +
-          (c.idPhoto ? '<img src="' + esc(c.idPhoto) + '" style="width:100%;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="ID" />' : '<div class="meta" style="font-size:10px;">No ID img</div>') +
-          (c.licensePhoto ? '<img src="' + esc(c.licensePhoto) + '" style="width:100%;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="License" />' : '<div class="meta" style="font-size:10px;">No Lic img</div>') +
-          (c.selfiePhoto ? '<img src="' + esc(c.selfiePhoto) + '" style="width:100%;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="Selfie" />' : '<div class="meta" style="font-size:10px;">No Selfie</div>') +
+        imgRow = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;">' +
+          (c.idPhoto ? '<img src="' + esc(c.idPhoto) + '" style="width:100%;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--border);" alt="ID" />' : '<div class="rn-date-strip" style="margin:0;justify-content:center;font-size:10px;color:var(--muted);">No ID</div>') +
+          (c.licensePhoto ? '<img src="' + esc(c.licensePhoto) + '" style="width:100%;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--border);" alt="License" />' : '<div class="rn-date-strip" style="margin:0;justify-content:center;font-size:10px;color:var(--muted);">No Lic</div>') +
+          (c.selfiePhoto ? '<img src="' + esc(c.selfiePhoto) + '" style="width:100%;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--border);" alt="Selfie" />' : '<div class="rn-date-strip" style="margin:0;justify-content:center;font-size:10px;color:var(--muted);">No Selfie</div>') +
         '</div>';
       }
-      return '<div class="card ' + (st === "approved" ? "accent-income" : (st === "rejected" ? "accent-expense" : "accent-active")) + '">' +
-        '<div class="card-top">' +
-          '<div><strong>' + esc(c.name || "Customer") + '</strong><div class="meta">Phone: <b>' + esc(c.phone || "-") + '</b> · ID: <b>' + esc(c.idNo || "-") + '</b><br/>License: <b>' + esc(c.licenseNo || "-") + '</b></div></div>' +
-          '<span class="badge ' + bCls + '">' + esc(st) + '</span>' +
+      return '<div class="rn-card">' +
+        '<div class="rn-top">' +
+          '<div class="rn-thumb" style="border-radius:50%;width:46px;height:46px;font-size:14px;font-weight:800;">' + esc(initials) + '</div>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<strong style="font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(name) + '</strong>' +
+              '<span class="rn-pill ' + pillCls + '">' + pillTxt + '</span>' +
+            '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Phone: ' + esc(c.phone || "-") + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rn-date-strip" style="margin-top:10px;">' +
+          '<div style="font-size:11.5px;color:#cbd5e1;">ID: <strong style="color:#fff;">' + esc(c.idNo || "-") + '</strong></div>' +
+          '<div style="font-size:11.5px;color:#cbd5e1;">Lic: <strong style="color:var(--gold);">' + esc(c.licenseNo || "-") + '</strong></div>' +
         '</div>' +
         imgRow +
-        '<div class="card-actions">' +
-          (st !== "approved" ? '<button type="button" class="btn btn-primary btn-sm" onclick="setCustomerKyc(\'' + esc(c.id) + '\', \'approved\')">Approve KYC</button>' : '') +
-          (st !== "rejected" ? '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="setCustomerKyc(\'' + esc(c.id) + '\', \'rejected\')">Reject</button>' : '') +
+        '<div class="rn-actions">' +
+          (st !== "approved" ? '<button type="button" class="btn btn-primary" style="flex:1;padding:10px;font-size:13px;font-weight:800;border-radius:12px;" onclick="setCustomerKyc(\'' + esc(c.id) + '\', \'approved\')">\u2713 Approve KYC</button>' : '') +
+          (st !== "rejected" ? '<button type="button" class="btn btn-secondary" style="padding:10px 14px;border-radius:12px;color:var(--danger);border-color:rgba(239,68,68,0.35);" onclick="setCustomerKyc(\'' + esc(c.id) + '\', \'rejected\')">Reject</button>' : '') +
+          (c.phone ? '<a class="btn btn-secondary" href="tel:' + esc(c.phone) + '" style="padding:10px 14px;border-radius:12px;text-decoration:none;">\ud83d\udcde</a>' : '') +
         '</div>' +
       '</div>';
     }).join("");
+
+    box.innerHTML = tabsHtml + cardsHtml;
   }
 
   function setCustomerKyc(docId, newStatus) {
@@ -2574,6 +2782,11 @@ window.onerror = function(msg, url, line) {
     });
   }
 
+  window._crmFilterMode = window._crmFilterMode || "all";
+  function setCrmFilterMode(mode) {
+    window._crmFilterMode = mode;
+    renderCustomersCRM();
+  }
   function renderCustomersCRM() {
     var box = document.getElementById("customersCrmList");
     if (!box) return;
@@ -2600,39 +2813,60 @@ window.onerror = function(msg, url, line) {
       }
     });
 
-    var list = Object.keys(map).map(function(k) { return map[k]; })
-      .filter(function(c) {
-        if (!q) return true;
-        return c.name.toLowerCase().indexOf(q) !== -1 ||
-               c.phone.toLowerCase().indexOf(q) !== -1 ||
-               c.cid.toLowerCase().indexOf(q) !== -1;
-      })
-      .sort(function(a, b) { return b.spent - a.spent; });
+    var all = Object.keys(map).map(function(k) {
+      var rec = map[k];
+      var pKey = String(rec.phone || "").replace(/[^\d]/g, "");
+      var kycDoc = (state.kycCustomers || []).find(function(c) { return c.id === pKey || (rec.phone && c.phone === rec.phone); });
+      rec.verified = !!(kycDoc && String(kycDoc.status || "").toLowerCase() === "approved");
+      return rec;
+    }).filter(function(c) {
+      if (!q) return true;
+      return c.name.toLowerCase().indexOf(q) !== -1 ||
+             c.phone.toLowerCase().indexOf(q) !== -1 ||
+             c.cid.toLowerCase().indexOf(q) !== -1;
+    }).sort(function(a, b) { return b.spent - a.spent; });
+
+    var verList = all.filter(function(c) { return c.verified; });
+    var mode = window._crmFilterMode || "all";
+    var list = (mode === "verified") ? verList : all;
+
+    var tabsHtml =
+      '<div class="rn-seg-bar">' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "all" ? "active" : "") + '" onclick="setCrmFilterMode(\'all\')">All Riders (' + all.length + ')</button>' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "verified" ? "active" : "") + '" onclick="setCrmFilterMode(\'verified\')">\u2713 Verified (' + verList.length + ')</button>' +
+      '</div>';
 
     if (!list.length) {
-      box.innerHTML = '<div class="empty">No matching customers found.</div>';
+      box.innerHTML = tabsHtml + '<div class="empty">' + (mode === "verified" ? "No verified riders found." : "No customer records yet.") + '</div>';
       return;
     }
 
-    window._crmCustomerList = list;
-    box.innerHTML = list.map(function(c, idx) {
-      var cleanNum = c.phone.replace(/[^0-9+]/g, "");
-      var viberNum = cleanNum.length === 7 ? "960" + cleanNum : cleanNum.replace(/^\+/, "");
-      var isVip = c.count >= 2;
-      return '<div class="card">' +
-        '<div class="card-top"><div><strong>' + esc(c.name) + '</strong>' +
-        '<div class="meta">' + (c.phone ? 'Phone: <b>' + esc(c.phone) + '</b>' : 'No phone') +
-        (c.cid ? ' · ID: <b>' + esc(c.cid) + '</b>' : '') + '</div></div>' +
-        '<span class="badge ' + (isVip ? 'badge-active' : 'badge-avail') + '">' + (isVip ? 'VIP · ' : '') + c.count + 'x</span></div>' +
-        '<div class="meta" style="margin-top:6px;">Total Spent: <b style="color:var(--gold);">MVR ' + c.spent.toFixed(0) + '</b>' +
-        (c.lastBike ? ' · Last: ' + esc(c.lastBike) : '') + '</div>' +
-        '<div class="card-actions">' +
-          (cleanNum ? '<a href="tel:' + esc(cleanNum) + '" class="btn btn-secondary btn-sm" style="text-decoration:none;">Call</a>' : '') +
-          (viberNum ? '<a href="viber://chat?number=' + esc(viberNum) + '" class="btn btn-secondary btn-sm" style="text-decoration:none;">Viber</a>' : '') +
-          '<button type="button" class="btn btn-primary btn-sm" onclick="quickBookCustomer(' + idx + ')">Quick Book</button>' +
+    var cardsHtml = list.map(function(c) {
+      var initials = c.name.trim().split(/\s+/).slice(0, 2).map(function(w) { return w[0] ? w[0].toUpperCase() : ""; }).join("") || "C";
+      var lastDt = c.lastDate ? new Date(c.lastDate).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "-";
+      return '<div class="rn-card">' +
+        '<div class="rn-top">' +
+          '<div class="rn-thumb" style="border-radius:50%;width:46px;height:46px;font-size:14px;font-weight:800;">' + esc(initials) + '</div>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<strong style="font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(c.name) + '</strong>' +
+              '<span class="rn-pill ' + (c.verified ? "done" : "ongoing") + '">' + (c.verified ? "\u2713 Verified" : (c.count + " ride" + (c.count === 1 ? "" : "s"))) + '</span>' +
+            '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">' + esc(c.phone || "-") + (c.cid ? " \u00b7 ID: " + esc(c.cid) : "") + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rn-date-strip" style="margin-top:10px;">' +
+          '<div style="font-size:11.5px;color:#cbd5e1;">Last: <strong style="color:#fff;">' + esc(c.lastBike || "-") + '</strong> \u00b7 ' + lastDt + '</div>' +
+          '<strong style="font-size:14.5px;color:var(--gold);white-space:nowrap;">MVR ' + c.spent.toLocaleString() + '</strong>' +
+        '</div>' +
+        '<div class="rn-actions">' +
+          (c.phone ? '<a class="btn btn-primary" href="tel:' + esc(c.phone) + '" style="flex:1;padding:10px;font-size:13px;font-weight:800;border-radius:12px;text-align:center;text-decoration:none;">\ud83d\udcde Call Rider</a>' : '') +
+          (c.phone ? '<a class="btn btn-secondary" href="https://wa.me/' + esc(String(c.phone).replace(/[^\d]/g, "")) + '" target="_blank" rel="noopener" style="padding:10px 14px;border-radius:12px;text-decoration:none;">\ud83d\udcac WhatsApp</a>' : '') +
         '</div>' +
       '</div>';
     }).join("");
+
+    box.innerHTML = tabsHtml + cardsHtml;
   }
 
   function quickBookCustomer(idx) {
@@ -2645,37 +2879,135 @@ window.onerror = function(msg, url, line) {
   }
   
   
+  window._rentalsFilterMode = window._rentalsFilterMode || "ongoing";
+  function setRentalsFilterMode(mode) {
+    window._rentalsFilterMode = mode;
+    renderRentals();
+  }
+  function formatDurationShort(ms) {
+    var mins = Math.max(0, Math.floor(ms / 60000));
+    var d = Math.floor(mins / 1440);
+    var h = Math.floor((mins % 1440) / 60);
+    var m = mins % 60;
+    if (d > 0) return d + "D " + h + "H " + m + "M";
+    if (h > 0) return h + "H " + m + "M";
+    return m + "M";
+  }
   function renderRentals() {
     var container = document.getElementById("rentalsList");
-    if (!state.rentals.length) {
-      container.innerHTML = '<div class="empty">No rentals logged yet. Tap <b>+ New Rental</b> to start.</div>';
+    if (!container) return;
+
+    var ongoingList = state.rentals.filter(function(r) { return r.status === "active"; });
+    var historyList = state.rentals.filter(function(r) { return r.status !== "active"; });
+    var mode = window._rentalsFilterMode || "ongoing";
+    var list = (mode === "history") ? historyList : ongoingList;
+
+    var tabsHtml =
+      '<div class="rn-seg-bar">' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "ongoing" ? "active" : "") + '" onclick="setRentalsFilterMode(\'ongoing\')">🕒 Ongoing (' + ongoingList.length + ')</button>' +
+        '<button type="button" class="rn-seg-btn ' + (mode === "history" ? "active" : "") + '" onclick="setRentalsFilterMode(\'history\')">🔄 History (' + historyList.length + ')</button>' +
+      '</div>';
+
+    if (!list.length) {
+      container.innerHTML = tabsHtml + '<div class="empty">' + (mode === "ongoing" ? "No ongoing rentals right now. Tap <b>+ New Rental</b> to start." : "No completed rental history yet.") + '</div>';
       return;
     }
-    container.innerHTML = state.rentals.map(function(r) {
+
+    var nowMs = Date.now();
+    var cardsHtml = list.map(function(r) {
       var late = calculateLateFee(r);
       var isAct = r.status === "active";
-      var badgeClass = !isAct ? "badge-avail" : (late.isLate ? "badge-overdue" : "badge-active");
-      var badgeText = !isAct ? "Completed" : (late.isLate ? "OVERDUE (" + late.lateMinutes + "m)" : "Active");
-      var returnFmt = new Date(r.expectedReturn).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      var bikeObj = state.bikes.find(function(b) { return b.id === r.bikeId || b.plate === r.bikePlate; });
+      var photoUrl = (bikeObj && (bikeObj.photo || (Array.isArray(bikeObj.photos) && bikeObj.photos[0]))) || "";
+      var thumbHtml = photoUrl
+        ? '<img class="rn-thumb" src="' + esc(photoUrl) + '" alt="' + esc(r.bikeModel) + '" />'
+        : '<div class="rn-thumb">🛵</div>';
+
+      var pillCls = !isAct ? "done" : (late.isLate ? "overdue" : "ongoing");
+      var pillTxt = !isAct ? "✓ Returned" : (late.isLate ? "● Overdue" : "● Ongoing");
+
+      var sDt = new Date(r.startTime);
+      var eDt = new Date(r.expectedReturn);
+      var sFmt = sDt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + sDt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      var eFmt = eDt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + eDt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      var dueTimeOnly = eDt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+      var totalDurMs = Math.max(0, eDt.getTime() - sDt.getTime());
+      var durDays = Math.floor(totalDurMs / 86400000);
+      var durHrs = Math.floor((totalDurMs % 86400000) / 3600000);
+      var durLabel = (durDays > 0 ? durDays + "d " : "") + durHrs + "h";
+
+      var totalAmt = Number(r.baseFee || 0) + Number(isAct ? (late.fee || 0) : (r.lateFee || 0));
+      var initials = (r.custName || "R").trim().split(/\s+/).slice(0, 2).map(function(w) { return w[0] ? w[0].toUpperCase() : ""; }).join("") || "R";
+      var shortCode = String(r.id || "").slice(-6).toUpperCase();
       var extCount = Number(r.extensionCount || 0);
       var extTotal = Number(r.extensionFeeTotal || 0);
-      return '<div class="card ' + (isAct ? (late.isLate ? "overdue" : "accent-active") : "accent-income") + '">' +
-        '<div class="card-top"><div><strong>' + esc(r.bikeModel) + '</strong><span class="plate-pill">' + esc(r.bikePlate) + '</span>' +
-        '<div class="meta"><b>' + esc(r.custName) + '</b> · Due: <b>' + returnFmt + '</b> · <b>MVR ' + r.baseFee + '</b></div></div>' +
-        '<span class="badge ' + badgeClass + '">' + badgeText + '</span></div>' +
-        (late.isLate ? '<div class="fee-banner"><span>Late Fee (' + late.lateHours + 'h)</span><span>+ MVR ' + late.fee + '</span></div>' : '') +
-        '<div id="rdet-' + esc(r.id) + '" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">' +
-          '<div class="meta" style="margin-top:0;">Phone: <b>' + esc(r.custPhone || "-") + '</b> · Deposit: <b>MVR ' + (r.deposit || 0) + '</b>' +
-          (extCount > 0 ? '<br/>Extended: <b>' + extCount + 'x (+MVR ' + extTotal + ')</b>' + (r.lastExtensionNote ? ' · ' + esc(r.lastExtensionNote) : '') : '') + '</div>' +
+
+      var cdHtml = "";
+      if (isAct) {
+        var remMs = eDt.getTime() - nowMs;
+        if (late.isLate || remMs < 0) {
+          cdHtml =
+            '<div class="rn-countdown late">' +
+              '<span style="font-size:17px;color:var(--danger);">⚠</span>' +
+              '<div><div style="font-size:13px;font-weight:800;color:var(--danger);">Overdue · ' + formatDurationShort(Math.abs(remMs)) + ' (+MVR ' + late.fee + ')</div>' +
+              '<div style="font-size:11px;color:var(--muted);">Was due ' + dueTimeOnly + '</div></div>' +
+            '</div>';
+        } else {
+          cdHtml =
+            '<div class="rn-countdown">' +
+              '<span style="font-size:17px;color:var(--gold);">🕒</span>' +
+              '<div><div style="font-size:13px;font-weight:800;color:var(--gold);">' + formatDurationShort(remMs) + ' left</div>' +
+              '<div style="font-size:11px;color:var(--muted);">Due back ' + dueTimeOnly + '</div></div>' +
+            '</div>';
+        }
+      }
+
+      return '<div class="rn-card">' +
+        '<div class="rn-top">' +
+          thumbHtml +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<strong style="font-size:15.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(r.bikeModel) + '</strong>' +
+              '<span class="rn-pill ' + pillCls + '">' + pillTxt + '</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:var(--muted);margin-top:2px;">#' + esc(shortCode) + ' · ' + esc(r.bikePlate) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:7px;margin-top:6px;">' +
+              '<span style="width:20px;height:20px;border-radius:50%;background:rgba(234,179,8,0.18);color:var(--gold);font-size:9.5px;font-weight:800;display:grid;place-items:center;">' + esc(initials) + '</span>' +
+              '<span style="font-size:12.5px;font-weight:600;color:#e2e8f0;">' + esc(r.custName) + '</span>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="card-actions">' +
-        (isAct ? '<button type="button" class="btn btn-primary btn-sm" data-action="checkin" data-id="' + esc(r.id) + '">Return</button>' : '') +
-        (isAct ? '<button type="button" class="btn btn-secondary btn-sm" data-action="extend" data-id="' + esc(r.id) + '">Extend</button>' : '') +
-        (isAct ? '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" data-action="cancel" data-id="' + esc(r.id) + '">Cancel Rent</button>' : '') +
-        '<button type="button" class="btn btn-secondary btn-sm" data-action="receipt" data-id="' + esc(r.id) + '">Receipt</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" onclick="var el=document.getElementById(\'rdet-' + esc(r.id) + '\');el.style.display=el.style.display===\'none\'?\'block\':\'none\';">Details ▾</button>' +
-        '</div></div>';
+
+        '<div class="rn-date-strip">' +
+          '<div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">📅 ' + sFmt + ' → ' + eFmt + ' · <strong style="color:#fff;">' + durLabel + '</strong>' +
+            (extCount > 0 ? '<div style="font-size:10.5px;color:var(--gold);margin-top:2px;">Extended ' + extCount + 'x (+MVR ' + extTotal + ')</div>' : '') +
+          '</div>' +
+          '<strong style="font-size:15px;color:var(--gold);white-space:nowrap;">MVR ' + totalAmt.toLocaleString() + '</strong>' +
+        '</div>' +
+
+        cdHtml +
+
+        '<div class="rn-actions">' +
+          (isAct
+            ? '<button type="button" class="btn btn-primary" style="flex:1;padding:11px;font-size:13px;font-weight:800;border-radius:12px;" data-action="checkin" data-id="' + esc(r.id) + '">✓ Complete Return</button>'
+            : '<button type="button" class="btn btn-secondary" style="flex:1;padding:11px;font-size:13px;font-weight:700;border-radius:12px;" data-action="receipt" data-id="' + esc(r.id) + '">📄 View Receipt</button>') +
+          '<button type="button" class="btn btn-secondary" style="padding:11px 14px;border-radius:12px;font-weight:800;" onclick="var d=document.getElementById(\'rmore-' + esc(r.id) + '\');if(d)d.classList.toggle(\'open\');">⋯</button>' +
+        '</div>' +
+
+        '<div id="rmore-' + esc(r.id) + '" class="rn-more-drawer">' +
+          '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Phone: <b style="color:#fff;">' + esc(r.custPhone || "-") + '</b></div>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+            (isAct ? '<button type="button" class="btn btn-secondary btn-sm" data-action="extend" data-id="' + esc(r.id) + '">⏱ Extend</button>' : '') +
+            '<button type="button" class="btn btn-secondary btn-sm" data-action="receipt" data-id="' + esc(r.id) + '">📄 Receipt</button>' +
+            (r.custPhone ? '<a class="btn btn-secondary btn-sm" href="tel:' + esc(r.custPhone) + '" style="text-decoration:none;">📞 Call</a>' : '') +
+            (isAct ? '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.35);" data-action="cancel" data-id="' + esc(r.id) + '">Cancel Rent</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
     }).join("");
+
+    container.innerHTML = tabsHtml + cardsHtml;
   }
       function showExportBox(filename, textContent) {
     var existing = document.getElementById("maaseyExportBox");
