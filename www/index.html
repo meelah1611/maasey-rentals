@@ -14,6 +14,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
   <style>
     :root {
       --bg: #0b0d12; --card: #151922; --card-alt: #1c222e; --gold: #eab308;
@@ -1448,9 +1450,7 @@ window.onerror = function(msg, url, line) {
     db = firebase.firestore();
     db.settings({ experimentalForceLongPolling: true });
     db.enablePersistence({ synchronizeTabs: true }).catch(function() {});
-    db.collection("config").doc("main").get({ source: "server" }).then(function() {
-      setSyncBadge("● Cloud Live", "ok");
-    }).catch(function() {});
+    var auth = firebase.auth();
     var _adminLoadFlags = {
       win: document.readyState === "complete",
       config: false,
@@ -1472,6 +1472,40 @@ window.onerror = function(msg, url, line) {
     }
     setTimeout(function() { hideAdminSplashIfReady(true); }, 9000);
 
+    var _adminListenersStarted = false;
+    function showAdminAuthOverlay(show) {
+      var ov = document.getElementById("adminAuthOverlay");
+      if (!ov) return;
+      ov.style.display = show ? "flex" : "none";
+      if (show) hideAdminSplashIfReady(true);
+    }
+    window.handleAdminAuthSubmit = function(e) {
+      if (e) e.preventDefault();
+      var email = (document.getElementById("adminAuthEmail").value || "").trim();
+      var pass = document.getElementById("adminAuthPass").value || "";
+      var errEl = document.getElementById("adminAuthErr");
+      var btn = document.getElementById("adminAuthBtn");
+      errEl.style.display = "none";
+      btn.disabled = true; btn.textContent = "Signing in...";
+      auth.signInWithEmailAndPassword(email, pass).then(function() {
+        btn.disabled = false; btn.textContent = "Sign In";
+        showAdminAuthOverlay(false);
+      }).catch(function(err) {
+        btn.disabled = false; btn.textContent = "Sign In";
+        errEl.textContent = (err && err.message) ? err.message : "Sign in failed. Check your email and password.";
+        errEl.style.display = "block";
+      });
+      return false;
+    };
+    window.adminCloudSignOut = function() {
+      auth.signOut().then(function() { location.reload(); });
+    };
+    function startAdminListeners() {
+      if (_adminListenersStarted) return;
+      _adminListenersStarted = true;
+    db.collection("config").doc("main").get({ source: "server" }).then(function() {
+      setSyncBadge("● Cloud Live", "ok");
+    }).catch(function() {});
     db.collection("config").doc("main").onSnapshot(function(snap) {
       setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Cloud Live", snap.metadata.fromCache ? "" : "ok");
       if (snap.exists) {
@@ -1674,6 +1708,17 @@ window.onerror = function(msg, url, line) {
         .sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
       renderTreasury();
     });
+    }
+    auth.onAuthStateChanged(function(user) {
+      if (user && !user.isAnonymous) {
+        showAdminAuthOverlay(false);
+        startAdminListeners();
+      } else {
+        setSyncBadge("● Sign In Required", "");
+        showAdminAuthOverlay(true);
+      }
+    });
+
   } catch (e) {
     setSyncBadge("● Init Error", "err");
   }
@@ -2507,7 +2552,7 @@ window.onerror = function(msg, url, line) {
         statusBar = '<div class="rn-countdown" style="background:rgba(34,197,94,0.08);border-color:rgba(34,197,94,0.4);"><span style="font-size:16px;color:var(--success);">\u2713</span><div style="font-size:12px;font-weight:700;color:var(--success);">Bike Handover Approved</div></div>';
       } else if (mode === "active") {
         statusBar = '<div class="rn-countdown" style="' + (kycOk ? 'background:rgba(34,197,94,0.07);border-color:rgba(34,197,94,0.35);' : '') + 'justify-content:space-between;">' +
-          '<span style="font-size:12px;font-weight:700;color:' + (kycOk ? 'var(--success)' : 'var(--gold)') + ';">' + (kycOk ? 'KYC Verified \u2713 \u00b7 No deposit' : 'KYC: ' + esc(kycSt) + ' \u00b7 No deposit') + '</span>' +
+          '<span style="font-size:12px;font-weight:700;color:' + (kycOk ? 'var(--success)' : 'var(--gold)') + ';">' + (kycOk ? 'KYC Verified \u2713' : 'KYC: ' + esc(kycSt) + '') + '</span>' +
           '<span style="font-size:11px;color:var(--muted);">' + esc(req.custPhone || "") + '</span>' +
         '</div>';
       }
@@ -4646,5 +4691,32 @@ function openBikeQR(bikeId) {
   }
 
 </script>
+
+  <!-- Firebase Admin Auth Overlay -->
+  <div id="adminAuthOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at top,#1c2130 0%,#0b0d12 70%);color:#f8fafc;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;">
+    <div style="width:100%;max-width:360px;background:#151922;border:1px solid rgba(234,179,8,0.28);border-radius:18px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.55);font-family:inherit;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <div style="width:36px;height:36px;border-radius:10px;background:rgba(234,179,8,0.14);border:1px solid rgba(234,179,8,0.35);display:flex;align-items:center;justify-content:center;color:#eab308;font-weight:800;font-size:16px;">M</div>
+        <div>
+          <div style="font-size:17px;font-weight:800;letter-spacing:-0.01em;">MaaSeY RenTals</div>
+          <div style="font-size:11.5px;color:#94a3b8;">Admin Cloud Sign In</div>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:#cbd5e1;margin:12px 0 16px;line-height:1.45;">Sign in with your Firebase Admin email and password to unlock fleet, rentals, KYC, and treasury data.</p>
+      <form id="adminAuthForm" onsubmit="return handleAdminAuthSubmit(event);" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;">Admin Email</label>
+          <input id="adminAuthEmail" type="email" autocomplete="username" required placeholder="admin@maaseyrentals.com" style="width:100%;box-sizing:border-box;padding:12px 13px;border-radius:11px;border:1px solid rgba(255,255,255,0.12);background:#0b0d12;color:#f8fafc;font-size:14px;outline:none;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;">Password</label>
+          <input id="adminAuthPass" type="password" autocomplete="current-password" required placeholder="••••••••" style="width:100%;box-sizing:border-box;padding:12px 13px;border-radius:11px;border:1px solid rgba(255,255,255,0.12);background:#0b0d12;color:#f8fafc;font-size:14px;outline:none;">
+        </div>
+        <div id="adminAuthErr" style="display:none;font-size:12px;color:#fca5a5;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);border-radius:9px;padding:8px 10px;"></div>
+        <button id="adminAuthBtn" type="submit" style="width:100%;padding:13px;border-radius:11px;border:none;background:#eab308;color:#0b0d12;font-weight:800;font-size:14px;cursor:pointer;margin-top:4px;">Sign In</button>
+      </form>
+    </div>
+  </div>
+
 </body>
 </html>
